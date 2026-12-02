@@ -95,6 +95,35 @@ return ( static function (): array {
 		set_transient( $old_key, 'OLD-CACHED-CONVERSION', 3600 );
 		assert_not_contains_text( 'OLD-CACHED-CONVERSION', call_private( $exporter, 'public_markdown_for_post', array( $post ) ), 'Converter format revision bypasses an old warmed Markdown cache without changing settings.' );
 		delete_transient( $old_key );
+
+		// The same stored post can render differently after a theme or plugin changes.
+		$dynamic = new WP_Post( array( 'ID' => 9802, 'post_name' => 'dynamic', 'post_title' => 'Dynamic fixture', 'post_content' => '<!-- wp:llmf/test-dynamic /-->' ) );
+		$GLOBALS['llmf_test_parse_blocks_callback'] = static function () {
+			return array( array( 'blockName' => 'llmf/test-dynamic', 'innerHTML' => '' ) );
+		};
+		$rendered = 'Initial renderer.';
+		$GLOBALS['llmf_test_render_block'] = static function () use ( &$rendered ) {
+			return '<p>' . $rendered . '</p>';
+		};
+		$cached = call_private( $exporter, 'public_markdown_for_post', array( $dynamic ) );
+		assert_contains_text( $rendered, $cached, 'The public export warms a cache containing dynamic block output.' );
+		$rendered = 'Uncached renderer.';
+		assert_true( $cached === call_private( $exporter, 'public_markdown_for_post', array( $dynamic ) ), 'Identical render environments reuse the cached export.' );
+
+		$GLOBALS['llmf_test_options']['test_multisite'] = true;
+		$changes = array(
+			array( 'stylesheet', 'test-child', 'New child theme renderer.' ),
+			array( 'template', 'test-parent', 'New parent theme renderer.' ),
+			array( 'active_plugins', array( 'llmf-fixture/local.php' ), 'Local plugin renderer.' ),
+			array( 'active_plugins', array(), 'New parent theme renderer.' ),
+			array( 'site_active_sitewide_plugins', array( 'llmf-fixture/network.php' => 1 ), 'Network plugin renderer.' ),
+			array( 'site_active_sitewide_plugins', array(), 'New parent theme renderer.' ),
+		);
+		foreach ( $changes as list( $option, $value, $rendered ) ) {
+			$GLOBALS['llmf_test_options'][ $option ] = $value;
+			$markdown = call_private( $exporter, 'public_markdown_for_post', array( $dynamic ) );
+			assert_contains_text( $rendered, $markdown, 'Changed render environment refreshes the Markdown body: ' . $option );
+		}
 	} finally {
 		foreach ( $saved as $key => $value ) {
 			if ( $value ) { $GLOBALS[ $key ] = $value[0]; } else { unset( $GLOBALS[ $key ] ); }

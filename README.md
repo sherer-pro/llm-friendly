@@ -5,9 +5,9 @@ LLM Friendly is a WordPress plugin that exposes:
 - `/llms.txt` -- an LLM-friendly index of your site
 - Markdown exports for selected post types under `/{base}/{post_type}/{path}.md`
 
-Current version: **0.4.2**
+Current version: **0.4.3**
 
-Version 0.4.2 improves Markdown conversion and preserves literal backslashes in editor metadata. Public exports use the source post as the WordPress rendering context. The release is tested with WordPress 7.2 RC3.
+Version 0.4.3 scopes the Markdown cache to the active theme and plugins so their dynamic block output stays in sync with the current site.
 
 The goal is to make your site easier to navigate and consume for LLMs, indexing bots, and power users who prefer plain text.
 

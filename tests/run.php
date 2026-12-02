@@ -298,6 +298,10 @@ function get_bloginfo( $show = '' ) {
 function get_option( $key, $default = false ) {
 	return array_key_exists( $key, $GLOBALS['llmf_test_options'] ) ? $GLOBALS['llmf_test_options'][ $key ] : $default;
 }
+function get_stylesheet() { return get_option( 'stylesheet', 'test-theme' ); }
+function get_template() { return get_option( 'template', 'test-theme' ); }
+function is_multisite() { return get_option( 'test_multisite', false ); }
+function get_site_option( $key, $default = false ) { return get_option( 'site_' . $key, $default ); }
 function update_option( $key, $value, $autoload = null ) {
 	$GLOBALS['llmf_test_options'][ $key ] = apply_filters( 'sanitize_option_' . $key, $value );
 	return true;

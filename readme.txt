@@ -4,7 +4,7 @@ Tags: llms.txt, markdown, ai, llm, export
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.4.2
+Stable tag: 0.4.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -161,6 +161,9 @@ Not by default. Public Markdown and llms.txt exports require public, non-attachm
 
 == Changelog ==
 
+= 0.4.3 =
+* Scope cached Markdown to the active theme and plugins so it reflects the available dynamic block renderers.
+
 = 0.4.2 =
 * Preserve Markdown list structure, quote citations, inline formatting, and canonical-relative links.
 * Render public exports with the source post as the WordPress context and support optional HTML for empty sources.
@@ -206,6 +209,9 @@ Not by default. Public Markdown and llms.txt exports require public, non-attachm
 * Clarify that JSON metadata is plugin-defined and that discovery, indexing, crawler access, and usage rights are separate controls.
 
 == Upgrade Notice ==
+
+= 0.4.3 =
+Refreshes cached Markdown when the active theme or plugin set changes.
 
 = 0.4.2 =
 Improves Markdown conversion and preserves backslashes in editor overrides and descriptions. Includes request validation and WordPress 7.2 compatibility testing.

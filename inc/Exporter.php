@@ -89,7 +89,16 @@ final class Exporter {
 
 			$profile = $this->options->get()['content_profile'];
 			$source_hash = Content::fingerprint( $post );
-			$key = 'llmf_md_' . md5( $ver . '|' . Content::FORMAT . '|' . self::FORMAT . '|' . $profile . '|' . $post->ID . '|' . $modified . '|' . $override_hash . '|' . $metadata_hash . '|' . $source_hash . '|' . $fallback_hash );
+
+			// Themes and plugins can change the output of render_block() without editing the post.
+			$render_environment = array(
+				get_stylesheet(),
+				get_template(),
+				(array) get_option( 'active_plugins', array() ),
+				is_multisite() ? array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) : array(),
+			);
+			$environment_hash = md5( (string) wp_json_encode( $render_environment ) );
+			$key = 'llmf_md_' . md5( $ver . '|' . Content::FORMAT . '|' . self::FORMAT . '|' . $profile . '|' . $post->ID . '|' . $modified . '|' . $override_hash . '|' . $metadata_hash . '|' . $source_hash . '|' . $fallback_hash . '|' . $environment_hash );
 			$md  = get_transient( $key );
 			if ( ! is_string( $md ) || $md === '' ) {
 				$md  = $this->post_to_markdown( $post, $override, $metadata, $fallback_html );

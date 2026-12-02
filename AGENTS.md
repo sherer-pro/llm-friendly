@@ -38,7 +38,7 @@ composer run test
 ```
 
 - `composer run lint` runs `php -l` on the entrypoint, every file in `inc/` and all PHP test files.
-- `composer run test` runs `php tests/run.php`; current expected result is `OK: 619 assertions`.
+- `composer run test` runs `php tests/run.php`; current expected result is `OK: 627 assertions`.
 - If Composer is unavailable, run `php tests/run.php` directly and manually lint changed PHP files with `php -l <file>`.
 - There is no migration command or custom DB table. User settings stay in `llmf_options`; internal root IDs/dependencies, catalog generation and scan progress use separate non-autoloaded options. Editor data stays in post meta.
 - There is no Docker/image build command, no frontend build, and no deploy script in the repo.
@@ -106,6 +106,7 @@ Regenerate `.mo` and `.l10n.php` from `.po` files with the same WP-CLI/i18n tool
 - IMS-only Markdown responses omit `Last-Modified` and send an explicit CGI status on FastCGI because Apache can evaluate its fallback mtime after PHP. Ordinary and ETag requests retain the header.
 - Editor metadata REST schemas use `context=edit`. Preserve authenticated editor access and keep values absent from public REST responses.
 - Public Markdown rendering temporarily clears the current user and post password cookie, restoring both in `finally` before sending the response.
+- Markdown cache keys include the active parent and child theme and site/network plugins because they can provide WordPress block renderers.
 - Write internal llms.txt cache fields through `Options::update_cache()` so Settings API sanitization cannot discard them or alter user settings. `Llms::regenerate()` reports success as a boolean; a held lock must not show a success notice.
 - Privacy changes invalidate llms.txt synchronously in both regeneration modes. Routine public updates can still use deferred auto regeneration.
 - Root generation must reject a changed catalog generation/settings snapshot before publishing. Both index modes track root IDs/dependencies and recheck current public access before serving a warmed cache.
