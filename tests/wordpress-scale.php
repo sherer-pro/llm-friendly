@@ -1,10 +1,7 @@
 <?php
 /** Real SQL cursor test. Only an isolated, loopback site with an llmf_ table prefix. */
-if ( getenv( 'LLMF_TEST_ALLOW_WRITES' ) !== '1' || ! getenv( 'LLMF_WP_ROOT' ) ) {
-	fwrite( STDERR, "Set LLMF_WP_ROOT and LLMF_TEST_ALLOW_WRITES=1 for an isolated site.\n" );
-	exit( 2 );
-}
-require rtrim( getenv( 'LLMF_WP_ROOT' ), '/\\' ) . '/wp-load.php';
+require __DIR__ . '/wordpress-bootstrap.php';
+
 global $wpdb, $table_prefix;
 if ( ! class_exists( 'LLMFriendly\\Catalog' ) || strpos( $table_prefix, 'llmf_' ) !== 0 || ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( '127.0.0.1', 'localhost', '::1' ), true ) ) {
 	fwrite( STDERR, "This test requires an isolated llmf_ database prefix and a loopback site.\n" );
@@ -63,6 +60,36 @@ try {
 		if ( strpos( $sql, 'SQL_CALC_FOUND_ROWS' ) !== false || ! preg_match( '/LIMIT\s+0,\s*100\b/i', $sql ) ) { throw new RuntimeException( 'Unbounded or count-based catalog query.' ); }
 	}
 	if ( count( $queries ) !== 101 ) { throw new RuntimeException( 'Unexpected query count.' ); }
+	// Profile the whole document separately from cursor traversal. Each run starts
+	// with a fresh settings snapshot and an empty request-local object cache.
+	$document = null;
+	foreach ( array( 0, 500, 5000 ) as $size ) {
+		$durations = array();
+		$sql_counts = array();
+		$excluded = $size ? array_slice( $ids, -$size ) : array();
+		$profile = $settings->get();
+		$profile['excluded_posts'] = array( 'llmf_scale' => $excluded );
+		for ( $sample = 0; $sample < 7; $sample ++ ) {
+			if ( ! wp_using_ext_object_cache() ) {
+				wp_cache_flush();
+			}
+			$reader = new LLMFriendly\Catalog( new LLMFriendly\Options( $profile ), false );
+			$request = $reader->request( array( 'type' => 'llmf_scale', 'after' => $ids[99] ) );
+			$before = count( $queries );
+			$sql_before = $wpdb->num_queries;
+			$start = hrtime( true );
+			$current = $reader->document( $request, false );
+			$durations[] = ( hrtime( true ) - $start ) / 1000000;
+			$sql_counts[] = $wpdb->num_queries - $sql_before;
+			if ( count( $queries ) !== $before + 1 || strpos( $current, $run . '101.md' ) === false || ( $document !== null && $document !== $current ) ) {
+				throw new RuntimeException( 'Catalog document query count or contents changed.' );
+			}
+			$document = $current;
+		}
+		sort( $durations );
+		sort( $sql_counts );
+		printf( "Catalog: %d exclusions, median %.2f ms, %d SQL queries, one WP_Query.\n", $size, $durations[3], $sql_counts[3] );
+	}
 	echo 'WordPress ' . get_bloginfo( 'version' ) . ' / PHP ' . PHP_VERSION . ': 10,000 real SQL fixtures, 101 bounded pages, ' . count( $found ) . ' eligible records, no gaps or duplicates.' . PHP_EOL;
 } catch ( Throwable $error ) {
 	$failures[] = $error->getMessage();

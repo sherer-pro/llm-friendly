@@ -1254,3 +1254,12 @@ msgstr "Настройки количества записей и отрывко
 #: inc/Plugin.php
 msgid "Gone"
 msgstr "Материал снят с публикации"
+
+#: inc/Admin.php:294
+#: inc/Admin.php:319
+msgid "Select at least one post type to export."
+msgstr "Выберите хотя бы один тип записей для экспорта."
+
+#: inc/Admin.php:1018
+msgid "Unavailable item"
+msgstr "Недоступный элемент"

@@ -34,8 +34,8 @@ final class Content {
 		}
 	}
 
-	public static function description( WP_Post $post, Options $options ): array {
-		return self::anonymous( function () use ( $post, $options ) {
+	public static function description( WP_Post $post, Options $options, ?array $analysis = null ): array {
+		return self::anonymous( function () use ( $post, $options, $analysis ) {
 			$warnings = array();
 			$custom = get_post_meta( $post->ID, Options::META_LLMS_DESCRIPTION, true );
 			$text = $options->sanitize_llms_description( is_string( $custom ) ? $custom : '' );
@@ -71,9 +71,9 @@ final class Content {
 			if ( $text !== '' ) {
 				return array( 'text' => $text, 'source' => 'excerpt', 'warnings' => $warnings );
 			}
-			$deps = array();
-			$blocks = self::expand( parse_blocks( (string) $post->post_content ), $warnings, $deps );
-			$text = self::first_text( $blocks );
+			$analysis = $analysis ?? self::analyze_source( (string) $post->post_content );
+			$warnings = array_merge( $warnings, $analysis['warnings'] );
+			$text = self::first_text( $analysis['blocks'] );
 			if ( $text === '' ) {
 				$warnings[] = 'empty_description';
 			}
@@ -127,19 +127,45 @@ final class Content {
 		return $post instanceof WP_Post && $post->post_type === 'wp_block' && $post->post_status === 'publish' && $post->post_password === '' && (bool) apply_filters( 'llmf_can_export_post', true, $post, 'markdown' );
 	}
 
-	/** Expand published reusable blocks; prevent recursive references and unbounded trees. */
-	public static function expand( array $blocks, array &$warnings, array &$dependencies, array $seen = array(), int $depth = 0, int &$budget = 2000 ): array {
+	/** Cache only raw parse results for one operation. Access and recursion depend on the current path. */
+	private static function parse_once( string $content, array &$parsed ): array {
+		$key = hash( 'sha256', $content );
+		if ( ! isset( $parsed[ $key ] ) ) {
+			$parsed[ $key ] = parse_blocks( $content );
+		}
+		return $parsed[ $key ];
+	}
+
+	/** Analyze one source in the caller's anonymous context. Preserve the stored review hash format. */
+	public static function analyze_source( string $content, array &$parsed = array() ): array {
+		$warnings = array();
+		$dependencies = array();
+		$budget = 2000;
+		$blocks = self::expand( self::parse_once( $content, $parsed ), $warnings, $dependencies, array(), 0, $budget, $parsed );
+		ksort( $dependencies );
+		return array(
+			'blocks'       => $blocks,
+			'warnings'     => array_values( array_unique( $warnings ) ),
+			'dependencies' => $dependencies,
+			'fingerprint'  => hash( 'sha256', $content . '|' . wp_json_encode( $dependencies ) ),
+		);
+	}
+
+	/** Expand each reference into zero or more blocks and update the parent's matching null slots. */
+	public static function expand( array $blocks, array &$warnings, array &$dependencies, array $seen = array(), int $depth = 0, int &$budget = 2000, array &$parsed = array(), ?array &$inner_content = null ): array {
 		if ( $depth > 20 ) {
 			$warnings[] = 'block_depth_limit';
-			return array();
+			$blocks = array();
 		}
 		$out = array();
+		$widths = array();
 		foreach ( $blocks as $block ) {
 			if ( -- $budget < 0 ) {
 				$warnings[] = 'block_count_limit';
 				break;
 			}
 			if ( ! is_array( $block ) ) {
+				$widths[] = 0;
 				continue;
 			}
 			$name = $block['blockName'] ?? '';
@@ -150,11 +176,16 @@ final class Content {
 				$dependencies[ $id ] = $ref instanceof WP_Post ? hash( 'sha256', $ref->post_content . '|' . $ref->post_status . '|' . $ref->post_password . '|' . ( $public ? 'public' : 'hidden' ) ) : 'missing';
 				if ( isset( $seen[ $id ] ) || count( $dependencies ) > 100 || ! $public ) {
 					$warnings[] = 'unavailable_reusable_block';
+					$widths[] = 0;
 					continue;
 				}
 				$next_seen = $seen;
 				$next_seen[ $id ] = true;
-				$out = array_merge( $out, self::expand( parse_blocks( $ref->post_content ), $warnings, $dependencies, $next_seen, $depth + 1, $budget ) );
+				$expanded = self::expand( self::parse_once( $ref->post_content, $parsed ), $warnings, $dependencies, $next_seen, $depth + 1, $budget, $parsed );
+				$widths[] = count( $expanded );
+				foreach ( $expanded as $child ) {
+					$out[] = $child;
+				}
 				continue;
 			}
 			if ( $name === 'core/shortcode' || preg_match( '/\[(?!\[)[A-Za-z][\w-]*(?:\s[^\]\r\n]*)?\]/', (string) ( $block['innerHTML'] ?? '' ) ) ) {
@@ -164,30 +195,46 @@ final class Content {
 				$warnings[] = 'unknown_block';
 			}
 			if ( ! empty( $block['innerBlocks'] ) ) {
-				$block['innerBlocks'] = self::expand( $block['innerBlocks'], $warnings, $dependencies, $seen, $depth + 1, $budget );
+				$slots = $block['innerContent'] ?? null;
+				$block['innerBlocks'] = self::expand( $block['innerBlocks'], $warnings, $dependencies, $seen, $depth + 1, $budget, $parsed, $slots );
+				if ( $slots !== null ) {
+					$block['innerContent'] = $slots;
+				}
 			}
+			$widths[] = 1;
 			$out[] = $block;
+		}
+		if ( $inner_content !== null ) {
+			$chunks = array();
+			$index = 0;
+			foreach ( $inner_content as $chunk ) {
+				if ( is_string( $chunk ) ) {
+					$chunks[] = $chunk;
+					continue;
+				}
+				$width = $widths[ $index ++ ] ?? 0;
+				for ( $i = 0; $i < $width; $i ++ ) {
+					$chunks[] = null;
+				}
+			}
+			$inner_content = $chunks;
 		}
 		return $out;
 	}
 
 	public static function fingerprint( WP_Post $post ): string {
-		$warnings = array();
-		$dependencies = array();
-		self::anonymous( function () use ( $post, &$warnings, &$dependencies ) {
-			self::expand( parse_blocks( $post->post_content ), $warnings, $dependencies );
+		return self::anonymous( function () use ( $post ) {
+			return self::analyze_source( $post->post_content )['fingerprint'];
 		} );
-		ksort( $dependencies );
-		return hash( 'sha256', $post->post_content . '|' . wp_json_encode( $dependencies ) );
 	}
 
-	public static function override_state( WP_Post $post ): string {
+	public static function override_state( WP_Post $post, ?string $source_hash = null ): string {
 		$override = get_post_meta( $post->ID, Exporter::META_MD_OVERRIDE, true );
 		if ( ! is_string( $override ) || trim( $override ) === '' ) {
 			return 'automatic';
 		}
 		$stored = get_post_meta( $post->ID, self::META_SOURCE_HASH, true );
-		return ! is_string( $stored ) || $stored === '' ? 'unconfirmed' : ( hash_equals( $stored, self::fingerprint( $post ) ) ? 'current' : 'outdated' );
+		return ! is_string( $stored ) || $stored === '' ? 'unconfirmed' : ( hash_equals( $stored, $source_hash ?? self::fingerprint( $post ) ) ? 'current' : 'outdated' );
 	}
 
 	/** Resolve HTTP references against the canonical page URL, including ../ and fragments. */
@@ -200,23 +247,28 @@ final class Content {
 			return '';
 		}
 		$base = wp_parse_url( $canonical );
-		if ( ! is_array( $base ) || empty( $base['host'] ) || isset( $base['user'] ) || isset( $base['pass'] ) ) {
+		if ( ! is_array( $base ) || empty( $base['scheme'] ) || empty( $base['host'] ) || isset( $base['user'] ) || isset( $base['pass'] ) ) {
 			return '';
 		}
 		$origin = $base['scheme'] . '://' . $base['host'] . ( isset( $base['port'] ) ? ':' . $base['port'] : '' );
 		if ( $value[0] === '#' || $value[0] === '?' ) {
-			return Markdown::url_destination( $origin . ( $base['path'] ?? '/' ) . $value );
+			$query = $value[0] === '#' && isset( $base['query'] ) ? '?' . $base['query'] : '';
+			return Markdown::url_destination( $origin . ( $base['path'] ?? '/' ) . $query . $value );
 		}
 		$parts = preg_split( '/(?=[?#])/', $value, 2 );
 		$path = $parts[0][0] === '/' ? $parts[0] : preg_replace( '~[^/]*$~', '', $base['path'] ?? '/' ) . $parts[0];
 		$segments = array();
-		foreach ( explode( '/', $path ) as $segment ) {
+		// Keep the root slash outside the stack: excess ".." must never change the host.
+		foreach ( explode( '/', substr( $path, 1 ) ) as $segment ) {
 			if ( $segment === '..' ) {
 				array_pop( $segments );
 			} elseif ( $segment !== '.' ) {
 				$segments[] = $segment;
 			}
 		}
-		return Markdown::url_destination( $origin . implode( '/', $segments ) . ( $parts[1] ?? '' ) );
+		if ( $segment === '.' || $segment === '..' ) {
+			$segments[] = '';
+		}
+		return Markdown::url_destination( $origin . '/' . implode( '/', $segments ) . ( $parts[1] ?? '' ) );
 	}
 }

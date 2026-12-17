@@ -78,6 +78,7 @@
 	let initialSnapshot = '';
 	let isDirty = false;
 	let isSubmitting = false;
+	let isLeaving = false;
 	let saveFeedbackTimer = null;
 	const saveButtons = form ? qsa('#llmf-save-settings, #llmf-save-settings-sticky', form) : [];
 	const saveButtonLabels = new Map();
@@ -96,13 +97,13 @@
 			.map((field) => {
 				const type = (field.type || '').toLowerCase();
 				const checked = type === 'checkbox' || type === 'radio' ? (field.checked ? '1' : '0') : '';
-				return [
+				return JSON.stringify([
 					field.name,
 					field.id || '',
 					type,
 					checked,
 					field.value || '',
-				].join('=');
+				]);
 			})
 			.sort()
 			.join('&');
@@ -184,7 +185,7 @@
 		form.addEventListener('change', updateDirtyState);
 		form.addEventListener('submit', (event) => {
 			if (!ajaxUrl || !window.fetch || !window.FormData) {
-				isSubmitting = true;
+				isLeaving = true;
 				return;
 			}
 
@@ -202,6 +203,7 @@
 				setSaveBarState('saving', t('savingSettings', 'Saving settings...'));
 			}
 
+			const submittedSnapshot = serializeForm(form);
 			const payload = new FormData(form);
 			payload.set('action', 'llmf_save_settings');
 
@@ -222,6 +224,28 @@
 						});
 				})
 				.then((data) => {
+					initialSnapshot = submittedSnapshot;
+					if (serializeForm(form) !== submittedSnapshot) {
+						updateDirtyState();
+						return;
+					}
+					// Reflect server normalization only if the submitted form is still current.
+					const options = data.data && data.data.options;
+					if (options) {
+						qsa('input, select, textarea', form).forEach((field) => {
+							const match = /^llmf_options\[([a-z_]+)\]$/.exec(field.name);
+							if (!match || !Object.prototype.hasOwnProperty.call(options, match[1])) return;
+							const value = options[match[1]];
+							if (field.type === 'checkbox') {
+								field.checked = Boolean(Number(value));
+							} else if (field.type === 'radio') {
+								field.checked = field.value === value;
+							} else if (typeof value === 'string' || typeof value === 'number') {
+								field.value = String(value);
+							}
+						});
+						updateMarkdownPattern();
+					}
 					const message = data && data.data && data.data.message ? data.data.message : t('settingsSaved', 'Settings saved.');
 					initialSnapshot = serializeForm(form);
 					isDirty = false;
@@ -252,7 +276,7 @@
 				});
 		});
 		window.addEventListener('beforeunload', (event) => {
-			if (!isDirty || isSubmitting) {
+			if (!isDirty || isLeaving) {
 				return;
 			}
 			event.preventDefault();
@@ -262,7 +286,7 @@
 		const discard = qs('[data-llmf-discard]', form);
 		if (discard) {
 			discard.addEventListener('click', () => {
-				isSubmitting = true;
+				isLeaving = true;
 				window.location.reload();
 			});
 		}
@@ -278,9 +302,10 @@
 		const baseUrl = preview.getAttribute('data-llmf-markdown-pattern') || '';
 		const basePath = String(input.value || 'llm')
 			.trim()
-			.replace(/^\/+|\/+$/g, '')
-			.replace(/[^a-zA-Z0-9/_-]/g, '-')
-			.replace(/\/+/g, '/');
+			.replace(/^[\s/]+|[\s/]+$/g, '')
+			.replace(/[^a-zA-Z0-9_-]/g, '-')
+			.replace(/-{2,}/g, '-')
+			.toLowerCase();
 		const pattern = `${baseUrl}${basePath || 'llm'}/{post_type}/{path}.md`;
 		preview.textContent = pattern;
 

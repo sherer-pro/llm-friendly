@@ -21,14 +21,38 @@ final class Options {
 	 */
 	public const META_LLMS_DESCRIPTION = '_llmf_llms_description';
 
-	/** @var bool Whether a trusted internal cache update is being saved. */
-	private static bool $saving_cache = false;
-
-	/** @var array|null Validated, read-only settings used by previews. */
+	/** @var array|null Settings captured for one preview, response or batch. */
 	private ?array $snapshot = null;
 
+	/** @var array<string,array<int,bool>> Membership indexes belong to a single snapshot. */
+	private array $excluded_sets = array();
+
+	/** @var array|null Exact payload already validated before the Settings API callback. */
+	private ?array $pending_update = null;
+
 	public function __construct( ?array $snapshot = null ) {
-		$this->snapshot = $snapshot;
+		$this->snapshot = $snapshot === null ? null : array_merge( $this->defaults(), $snapshot );
+	}
+
+	/** Freeze settings only. Post visibility and export filters are always evaluated live. */
+	public function snapshot(): Options {
+		return $this->snapshot === null ? new self( $this->get() ) : $this;
+	}
+
+	/** Refresh a worker's view without evicting unrelated autoloaded options on every batch. */
+	public static function refresh_worker_cache( array $keys ): void {
+		if ( ! function_exists( 'wp_cache_delete' ) ) {
+			return;
+		}
+		$autoloaded = wp_cache_get( 'alloptions', 'options' );
+		foreach ( $keys as $key ) {
+			wp_cache_delete( $key, 'options' );
+			if ( isset( $autoloaded[ $key ] ) ) {
+				wp_cache_delete( 'alloptions', 'options' );
+				$autoloaded = array();
+			}
+		}
+		wp_cache_delete( 'notoptions', 'options' );
 	}
 
 	/**
@@ -85,7 +109,7 @@ final class Options {
 	 */
 	public function get() {
 		if ( $this->snapshot !== null ) {
-			return array_merge( $this->defaults(), $this->snapshot );
+			return $this->snapshot;
 		}
 		$defaults = $this->defaults();
 		$saved    = get_option( self::OPTION_KEY, array() );
@@ -94,6 +118,9 @@ final class Options {
 			$saved = array();
 		}
 
+		// Pre-snapshot releases embedded a generated document in user settings.
+		// Ignore it on read and let the next normal settings save retire those fields.
+		unset( $saved['llms_cache'], $saved['llms_cache_ts'], $saved['llms_cache_rev'], $saved['llms_cache_hash'], $saved['llms_cache_settings_hash'] );
 		return array_merge( $defaults, $saved );
 	}
 
@@ -101,36 +128,29 @@ final class Options {
 	 * Update options (sanitized).
 	 *
 	 * @param array<string,mixed> $input
-	 * @return array<string,mixed>
+	 * @return array<string,mixed> Stored settings or an empty array if the update did not persist.
 	 */
 	public function update( $input ) {
 		$clean = $this->sanitize( $input );
-		update_option( self::OPTION_KEY, $clean, false );
-		return $clean;
+		$pending = $this->pending_update;
+		$this->pending_update = $clean;
+		try {
+			// WordPress also returns false for an unchanged option. Verify the actual payload.
+			update_option( self::OPTION_KEY, $clean, false );
+		} finally {
+			$this->pending_update = $pending;
+		}
+		$stored = get_option( self::OPTION_KEY, null );
+		return $stored === $clean ? $stored : array();
 	}
 
-	/**
-	 * Save internal cache fields without re-sanitizing or changing user settings.
-	 *
-	 * @param array<string,mixed> $fields Trusted cache values.
-	 * @return bool Whether the option changed.
-	 */
-	public function update_cache( array $fields ): bool {
-		$saved = get_option( self::OPTION_KEY, array() );
-		$saved = is_array( $saved ) ? $saved : array();
-		foreach ( array( 'llms_cache', 'llms_cache_ts', 'llms_cache_rev', 'llms_cache_hash', 'llms_cache_settings_hash' ) as $key ) {
-			if ( array_key_exists( $key, $fields ) ) {
-				$saved[ $key ] = $fields[ $key ];
-			}
+	/** Commit one complete, non-autoloaded publication without rewriting settings. */
+	public function update_cache( array $fields, ?Lease $lease = null, string $generation = '' ): bool {
+		$keys = array( 'content', 'timestamp', 'revision', 'settings_hash', 'ids', 'dependencies', 'digest' );
+		if ( ! $lease || array_keys( $fields ) !== $keys ) {
+			return false;
 		}
-
-		$was_saving_cache = self::$saving_cache;
-		self::$saving_cache = true;
-		try {
-			return update_option( self::OPTION_KEY, $saved, false );
-		} finally {
-			self::$saving_cache = $was_saving_cache;
-		}
+		return $lease->publish( Llms::PUBLICATION_KEY, $fields, $generation );
 	}
 
 	/**
@@ -141,7 +161,7 @@ final class Options {
 	 */
 	public function sanitize( $input, bool $effects = true ) {
 		$input = is_array( $input ) ? $input : array();
-		if ( self::$saving_cache ) {
+		if ( $input === $this->pending_update ) {
 			return $input;
 		}
 		$prev  = $this->get();
@@ -192,75 +212,12 @@ final class Options {
 			? $this->sanitize_essential_links( (string) $input['llms_essential_links'] )
 			: (string) $prev['llms_essential_links'];
 
-		$out['excluded_posts'] = $this->sanitize_excluded_posts( isset( $input['excluded_posts'] ) ? $input['excluded_posts'] : $prev['excluded_posts'] );
-
-		// Drop exclusions for post types that are no longer exported,
-		// so we do not keep stale IDs or show them in the UI.
-		if ( ! empty( $out['excluded_posts'] ) ) {
-			$allowed_map = array_fill_keys( $out['post_types'], true );
-
-			$out['excluded_posts'] = array_filter(
-				$out['excluded_posts'],
-				function ( $ids, $type ) use ( $allowed_map ) {
-					return isset( $allowed_map[ $type ] );
-				},
-				ARRAY_FILTER_USE_BOTH
+		// An unrelated update must not reconsider a temporarily unavailable exclusion.
+		if ( isset( $input['excluded_posts'] ) ) {
+			$out['excluded_posts'] = array_intersect_key(
+				$this->sanitize_excluded_posts( $input['excluded_posts'] ),
+				array_fill_keys( $out['post_types'], true )
 			);
-		}
-
-		// Cache fields are managed inside the class; ensure required keys exist.
-		if ( ! isset( $out['llms_cache'] ) ) {
-			$out['llms_cache'] = '';
-		}
-		if ( ! isset( $out['llms_cache_ts'] ) ) {
-			$out['llms_cache_ts'] = 0;
-		}
-
-		// These keys affect llms.txt output, so clear the cache when they change.
-		$affect_keys = array(
-			'llms_index_mode', 'content_profile', 'llms_pinned_ids', 'catalog_taxonomies',
-			'enabled_markdown',
-			'enabled_llms_txt',
-			'base_path',
-			'post_types',
-			'llms_recent_limit',
-			'site_title_override',
-			'site_description_override',
-			'sitemap_url',
-			'llms_custom_markdown',
-			'llms_essential_links',
-			'llms_show_excerpt',
-			'excluded_posts',
-		);
-
-		$changed = false;
-		foreach ( $affect_keys as $k ) {
-			$prev_v = isset( $prev[ $k ] ) ? $prev[ $k ] : null;
-			$now_v  = isset( $out[ $k ] ) ? $out[ $k ] : null;
-			if ( $prev_v != $now_v ) {
-				$changed = true;
-				break;
-			}
-		}
-
-		if ( $changed ) {
-			// Reset cache and related metadata to ensure a clean rebuild.
-			$out['llms_cache'] = '';
-			$out['llms_cache_ts'] = 0;
-			$out['llms_cache_rev'] = 0;
-			$out['llms_cache_hash'] = '';
-			$out['llms_cache_settings_hash'] = '';
-		} else {
-			// Preserve cache metadata fields if they are missing in saved data.
-			if ( ! isset( $out['llms_cache_rev'] ) ) {
-				$out['llms_cache_rev'] = 0;
-			}
-			if ( ! isset( $out['llms_cache_hash'] ) ) {
-				$out['llms_cache_hash'] = '';
-			}
-			if ( ! isset( $out['llms_cache_settings_hash'] ) ) {
-				$out['llms_cache_settings_hash'] = '';
-			}
 		}
 
 		// These settings affect URLs, so set a transient to flush rewrite rules later.
@@ -285,7 +242,7 @@ final class Options {
 
 	/** Validate unsaved fields without writes, jobs, cache invalidation or rewrite flushes. */
 	public function candidate( array $input ): Options {
-		return new self( $this->sanitize( array_merge( $this->get(), $input ), false ) );
+		return new self( $this->sanitize( $input, false ) );
 	}
 
 	public function sanitize_pinned_ids( $value ): array {
@@ -354,11 +311,6 @@ final class Options {
 			'llms_essential_links' => '',
 			'llms_show_excerpt' => 0,
 			'excluded_posts'   => array(),
-			'llms_cache'       => '',
-			'llms_cache_ts'    => 0,
-			'llms_cache_rev'   => 0,
-			'llms_cache_hash'  => '',
-			'llms_cache_settings_hash' => '',
 		);
 	}
 
@@ -444,14 +396,18 @@ final class Options {
 	/**
 	 * Sanitize a list of selected post types.
 	 *
-	 * @param mixed $raw Raw post type list.
+	 * @param mixed $raw      Raw post type list.
+	 * @param bool  $fallback Allow the legacy default when reading previously stored settings.
 	 * @return array<int,string> Exportable post type keys.
 	 */
-	public function sanitize_post_types( $raw ): array {
+	public function sanitize_post_types( $raw, bool $fallback = true ): array {
 		$raw = is_array( $raw ) ? $raw : array();
 		$out = array();
 
 		foreach ( $raw as $post_type ) {
+			if ( ! is_string( $post_type ) ) {
+				continue;
+			}
 			$post_type = sanitize_key( (string) $post_type );
 			if ( $this->is_exportable_post_type( $post_type ) ) {
 				$out[] = $post_type;
@@ -459,7 +415,7 @@ final class Options {
 		}
 
 		$out = array_values( array_unique( $out ) );
-		if ( ! empty( $out ) ) {
+		if ( ! $fallback || ! empty( $out ) ) {
 			return $out;
 		}
 
@@ -599,13 +555,16 @@ final class Options {
 	public function sanitize_llms_description( $value ): string {
 		$value = is_string( $value ) ? $value : '';
 		$value = $this->sanitize_textline( $value );
-		$max   = $this->bounded_int(
+		return $this->limit_markdown_length( $value, $this->description_max_length() );
+	}
+
+	/** Shared editor, REST schema and server-side description limit. */
+	public function description_max_length(): int {
+		return $this->bounded_int(
 			apply_filters( 'llmf_llms_description_max_length', self::LLMS_DESCRIPTION_MAX_LENGTH ),
 			self::LLMS_DESCRIPTION_MAX_LENGTH,
 			self::LLMS_DESCRIPTION_ABSOLUTE_MAX_LENGTH
 		);
-
-		return $this->limit_markdown_length( $value, $max );
 	}
 
 	/**
@@ -663,6 +622,22 @@ final class Options {
 		}
 
 		return home_url( '/' . $base . '/' . rawurlencode( (string) $post->post_type ) . '/' . $this->rawurlencode_path( $path ) . '.md' );
+	}
+
+	/** A permitted post still needs a usable path before it can have a Markdown link. */
+	public function index_markdown_url( WP_Post $post ): string {
+		$opt = $this->get();
+		if ( empty( $opt['enabled_markdown'] ) || ! $this->is_selected_post_type( $post->post_type, $opt ) || ! $this->can_export_post( $post, 'markdown' ) ) {
+			return '';
+		}
+		return Markdown::url_destination( $this->markdown_url_for_post( $post ), array( 'http', 'https' ), false );
+	}
+
+	/** Choose a destination after the caller has checked the llms export context. */
+	public function index_url( WP_Post $post, ?bool &$uses_markdown = null ): string {
+		$url = $this->index_markdown_url( $post );
+		$uses_markdown = $url !== '';
+		return $uses_markdown ? $url : Markdown::url_destination( get_permalink( $post ), array( 'http', 'https' ), false );
 	}
 
 	/**
@@ -989,29 +964,33 @@ final class Options {
 				self::EXCLUDED_POSTS_ABSOLUTE_MAX_PER_TYPE
 			);
 
-			$clean_ids = array();
+			$stored = array_fill_keys( $this->excluded_post_ids( $type ), true );
+			$unique = array();
 			foreach ( $ids as $id ) {
-				$id = (int) $id;
-				if ( $id <= 0 || in_array( $id, $clean_ids, true ) ) {
-					continue;
+				if ( ( is_int( $id ) || is_string( $id ) ) && filter_var( $id, FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) ) ) {
+					$unique[ (int) $id ] = true;
 				}
+			}
 
-				$post = get_post( $id );
-				if ( ! ( $post instanceof WP_Post ) || (string) $post->post_type !== $type ) {
-					continue;
+			$clean_ids = array();
+			foreach ( array_chunk( $unique, 100, true ) as $batch ) {
+				$new_ids = array_keys( array_diff_key( $batch, $stored ) );
+				if ( $new_ids && function_exists( '_prime_post_caches' ) ) {
+					_prime_post_caches( $new_ids, false, false );
 				}
-
-				if ( ! $this->is_public_export_candidate( $post ) ) {
-					continue;
-				}
-
-				if ( ! apply_filters( 'llmf_can_export_post', true, $post, 'llms' ) ) {
-					continue;
-				}
-
-				$clean_ids[] = $id;
-				if ( count( $clean_ids ) >= $max_ids ) {
-					break;
+				foreach ( $batch as $id => $unused ) {
+					// Only new exclusions require current visibility. A stored ID stays until unchecked.
+					if ( ! isset( $stored[ $id ] ) ) {
+						$post = get_post( $id );
+						if ( ! ( $post instanceof WP_Post ) || $post->post_type !== $type || ! $this->is_public_export_candidate( $post )
+							|| ! apply_filters( 'llmf_can_export_post', true, $post, 'llms' ) ) {
+							continue;
+						}
+					}
+					$clean_ids[] = $id;
+					if ( count( $clean_ids ) >= $max_ids ) {
+						break 2;
+					}
 				}
 			}
 
@@ -1061,13 +1040,12 @@ final class Options {
 	 * @return bool True if the post is marked as excluded.
 	 */
 	public function is_post_excluded( WP_Post $post ): bool {
-		if ( ! ( $post instanceof WP_Post ) ) {
-			return false;
+		$type = (string) $post->post_type;
+		if ( $this->snapshot !== null ) {
+			$this->excluded_sets[ $type ] ??= array_fill_keys( $this->excluded_post_ids( $type ), true );
+			return isset( $this->excluded_sets[ $type ][ (int) $post->ID ] );
 		}
-
-		$list = $this->excluded_post_ids( $post->post_type );
-
-		return in_array( (int) $post->ID, $list, true );
+		return in_array( (int) $post->ID, $this->excluded_post_ids( $type ), true );
 	}
 
 	/**

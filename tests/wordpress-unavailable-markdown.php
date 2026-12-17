@@ -1,14 +1,6 @@
 <?php
 /** Local HTTP acceptance. LLMF_WP_ROOT and LLMF_TEST_ALLOW_WRITES=1 are required. */
-if ( getenv( 'LLMF_TEST_ALLOW_WRITES' ) !== '1' || ! getenv( 'LLMF_WP_ROOT' ) ) {
-	fwrite( STDERR, "Set LLMF_WP_ROOT and LLMF_TEST_ALLOW_WRITES=1 for a local site.\n" );
-	exit( 2 );
-}
-require rtrim( getenv( 'LLMF_WP_ROOT' ), '/\\' ) . '/wp-load.php';
-if ( ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'sherer.loc', 'localhost', '127.0.0.1', '::1' ), true ) || ! class_exists( 'LLMFriendly\\UnavailableMarkdown' ) ) {
-	fwrite( STDERR, "A local WordPress with LLM Friendly activated is required.\n" );
-	exit( 2 );
-}
+require __DIR__ . '/wordpress-bootstrap.php';
 
 $options = new LLMFriendly\Options();
 $run = 'llmf-http-' . strtolower( wp_generate_password( 10, false, false ) );
@@ -18,10 +10,15 @@ $posts = array();
 $failures = array();
 $checks = 0;
 $snapshot = array();
+$autoload = array();
 $hooks = array( 'llmf_catalog_scan', 'llmf_regenerate_llms_cache' );
 global $wpdb;
-$rows = $wpdb->get_results( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name = 'llmf_options' OR option_name = 'rewrite_rules' OR option_name LIKE 'llmf\_%' OR option_name LIKE '\_transient\_llmf\_%' OR option_name LIKE '\_transient\_timeout\_llmf\_%'" );
-foreach ( $rows as $row ) { $snapshot[ $row->option_name ] = maybe_unserialize( $row->option_value ); }
+$rows = $wpdb->get_results( "SELECT option_name, option_value, autoload FROM {$wpdb->options} WHERE option_name = 'llmf_options' OR option_name = 'rewrite_rules' OR option_name LIKE 'llmf\_%' OR option_name LIKE '\_transient\_llmf\_%' OR option_name LIKE '\_transient\_timeout\_llmf\_%'" );
+$autoload_values = function_exists( 'wp_autoload_values_to_autoload' ) ? wp_autoload_values_to_autoload() : array( 'yes' );
+foreach ( $rows as $row ) {
+	$snapshot[ $row->option_name ] = maybe_unserialize( $row->option_value );
+	$autoload[ $row->option_name ] = in_array( $row->autoload, $autoload_values, true );
+}
 $cron = array();
 foreach ( _get_cron_array() as $time => $events ) { foreach ( $hooks as $hook ) { if ( isset( $events[ $hook ] ) ) { $cron[ $time ][ $hook ] = $events[ $hook ]; } } }
 function unavailable_assert( bool $ok, string $message ): void {
@@ -60,6 +57,11 @@ try {
 	$old = home_url( '/historic-' . $run . '/old.md' );
 	$missing = unavailable_http( $old );
 	unavailable_assert( $missing['status'] === 404, 'Without a provider, an unknown historical path remains 404.' );
+	$missing_url = home_url( '/' . $run . '/post/missing.md' );
+	$missing = unavailable_http( $missing_url );
+	unavailable_assert( $missing['status'] === 404 && substr_count( strtolower( $missing['body'] ), '<!doctype html' ) <= 1, 'WordPress renders a missing Markdown URL at most once.' );
+	$head = unavailable_http( $missing_url, 'HEAD' );
+	unavailable_assert( $head['status'] === 404 && $head['body'] === '', 'A missing Markdown HEAD request remains a 404.' );
 	$md = $options->markdown_url_for_post( get_post( $target ) );
 	$valid = unavailable_http( $md );
 	unavailable_assert( $valid['status'] === 200 && strpos( $valid['body'], $run . ' public fact' ) !== false, 'Standalone Markdown works.' );
@@ -151,7 +153,9 @@ PHP;
 	foreach ( $posts as $id ) { wp_delete_post( $id, true ); }
 	$live = $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name = 'llmf_options' OR option_name = 'rewrite_rules' OR option_name LIKE 'llmf\_%' OR option_name LIKE '\_transient\_llmf\_%' OR option_name LIKE '\_transient\_timeout\_llmf\_%'" );
 	foreach ( $live as $name ) { if ( ! array_key_exists( $name, $snapshot ) ) { delete_option( $name ); } }
-	foreach ( $snapshot as $name => $value ) { update_option( $name, $value ); }
+	foreach ( $snapshot as $name => $value ) { update_option( $name, $value, $autoload[ $name ] ); }
+	$root_key = LLMFriendly\Llms::PUBLICATION_KEY;
+	unavailable_assert( isset( wp_load_alloptions()[ $root_key ] ) === ( $autoload[ $root_key ] ?? false ), 'Restoring the original map preserves its autoload policy.' );
 	$live_cron = _get_cron_array();
 	foreach ( $live_cron as $time => &$events ) { foreach ( $hooks as $hook ) { unset( $events[ $hook ] ); } if ( empty( $events ) ) { unset( $live_cron[ $time ] ); } }
 	unset( $events );

@@ -41,38 +41,68 @@ final class Diagnostics {
 		}
 	}
 
+	/** Freeze only settings for one read. Publication, posts and filter decisions remain live. */
+	private function snapshot(): self {
+		$options = $this->options->snapshot();
+		return new self( $options, new Catalog( $options, false ), new Exporter( $options ), false );
+	}
+
 	public function post_report( WP_Post $post ): array {
 		return Content::anonymous( function () use ( $post ) {
-			$eligible = $this->catalog->eligible( $post );
-			$description = $this->options->get()['content_profile'] === 'enhanced' ? Content::description( $post, $this->options ) : array( 'text' => $this->options->llms_description_for_post( $post ), 'source' => 'legacy', 'warnings' => array() );
-			$render = $eligible ? $this->exporter->inspect( $post ) : array( 'warnings' => array( 'not_exportable' ), 'dependencies' => array(), 'markdown' => '' );
-			$root = ( new Llms( $this->options, false ) )->generated_content();
-			$url = ! empty( $this->options->get()['enabled_markdown'] ) ? $this->options->markdown_url_for_post( $post ) : get_permalink( $post );
-			return array(
-				'id' => $post->ID, 'title' => get_the_title( $post ),
-				'eligibility' => $eligible ? 'exportable' : 'not_exportable',
-				'inShortMap' => $eligible && strpos( $root, '](' . Markdown::url_destination( $url ) . ')' ) !== false,
-				'descriptionSource' => $description['source'], 'description' => $description['text'],
-				'warnings' => array_values( array_unique( array_merge( $description['warnings'], $render['warnings'] ) ) ),
-				'dependencies' => $render['dependencies'], 'overrideState' => Content::override_state( $post ),
-			);
+			$reader = $this->snapshot();
+			$root = ( new Llms( $reader->options, false ) )->published_content();
+			return $reader->report( $post, $root );
 		} );
+	}
+
+	/** Match actual destinations once per published map, including canonical HTML fallbacks. */
+	private function destinations( string $root ): array {
+		preg_match_all( '/\]\((https?:\/\/[^)\r\n]+)\)/i', $root, $matches );
+		return array_fill_keys( $matches[1], true );
+	}
+
+	private function report( WP_Post $post, string $root ): array {
+		$eligible = $this->catalog->eligible( $post );
+		$analysis = $this->exporter->analyze( $post );
+		$description = $analysis['description'];
+		$warnings = $eligible ? $analysis['warnings'] : array( 'not_exportable' );
+		return array(
+			'id' => $post->ID, 'title' => get_the_title( $post ),
+			'eligibility' => $eligible ? 'exportable' : 'not_exportable',
+			'inShortMap' => $eligible && isset( $this->destinations( $root )[ $this->options->index_url( $post ) ] ),
+			'descriptionSource' => $description['source'], 'description' => $description['text'],
+			'warnings' => array_values( array_unique( array_merge( $description['warnings'], $warnings ) ) ),
+			'dependencies' => $eligible ? $analysis['dependencies'] : array(), 'overrideState' => $analysis['overrideState'],
+		);
 	}
 
 	/** Six fixed, plugin-built requests. No supplied URL, credentials, redirects or TLS bypass. */
 	public function check( int $id = 0 ): array {
+		return Content::anonymous( function () use ( $id ) { return $this->snapshot()->check_anonymous( $id ); } );
+	}
+
+	private function check_anonymous( int $id ): array {
 		$opt = $this->options->get();
 		$post = $id > 0 ? get_post( $id ) : null;
 		if ( ! $post ) {
 			$posts = $this->catalog->scan()['posts'];
 			$post = $posts[0] ?? null;
 		}
-		$result = array( 'checkedAt' => gmdate( 'c' ), 'endpoints' => array(), 'post' => $post ? $this->post_report( $post ) : null, 'cache' => array( 'rootCached' => ! empty( $opt['llms_cache'] ), 'rootMode' => $opt['llms_regen_mode'], 'rootLocked' => (bool) get_transient( 'llmf_llms_regen_lock' ), 'catalogGeneration' => $this->catalog->generation() ), 'coverage' => $this->progress() );
+		$root = ( new Llms( $this->options, false ) )->published_content();
+		$result = array(
+			'checkedAt' => gmdate( 'c' ), 'endpoints' => array(),
+			'post' => $post ? $this->report( $post, $root ) : null,
+			'cache' => array(
+				'rootCached' => $root !== '', 'rootMode' => $opt['llms_regen_mode'],
+				'rootLocked' => Llms::locked(), 'catalogGeneration' => $this->catalog->generation(),
+			),
+			'coverage' => $this->read_progress( true, $root ),
+		);
 		$urls = array();
 		if ( ! empty( $opt['enabled_llms_txt'] ) ) {
 			$urls['root'] = home_url( '/llms.txt' );
 		}
-		if ( ! empty( $opt['enabled_markdown'] ) && $post && $this->catalog->eligible( $post ) ) {
+		if ( ! empty( $opt['enabled_markdown'] ) && $post && $result['post']['eligibility'] === 'exportable' && $this->options->can_export_post( $post, 'markdown' ) ) {
 			$urls['markdown'] = $this->options->markdown_url_for_post( $post );
 		}
 		if ( ! empty( $opt['enabled_llms_txt'] ) && $opt['llms_index_mode'] === 'structured' ) {
@@ -106,78 +136,119 @@ final class Diagnostics {
 	}
 
 	public function progress(): array {
+		return $this->read_progress( true );
+	}
+
+	private function read_progress( bool $check_root, ?string $root = null ): array {
 		$job = get_option( Catalog::JOB_KEY, array() );
 		if ( ! is_array( $job ) || empty( $job ) ) {
 			return array( 'status' => 'not_started', 'scanned' => 0 );
 		}
-		// Never return the potentially large topic projection through AJAX.
-		unset( $job['topics'] );
-		$job['status'] = ( $job['generation'] ?? '' ) !== $this->catalog->generation() ? 'stale' : ( ! empty( $job['complete'] ) ? 'complete' : 'running' );
+		$current = ! empty( $job['topicsHash'] ) && ( $job['generation'] ?? '' ) === $this->catalog->generation();
+		if ( $current && $check_root && isset( $job['rootHash'] ) ) {
+			$root = $root ?? ( new Llms( $this->options, false ) )->published_content();
+			$current = hash( 'sha256', $root ) === $job['rootHash'];
+		}
+		unset( $job['topics'], $job['topicsHash'], $job['rootHash'] );
+		$job['status'] = ! $current ? 'stale' : ( ! empty( $job['complete'] ) ? 'complete' : 'running' );
 		return $job;
 	}
 
 	public function start(): array {
-		$job = array( 'generation' => $this->catalog->generation(), 'complete' => false, 'after' => 0, 'scanned' => 0, 'exportable' => 0, 'notExportable' => 0, 'inShortMap' => 0, 'descriptionSources' => array(), 'warnings' => array(), 'overrides' => array(), 'topics' => array(), 'startedAt' => gmdate( 'c' ) );
-		update_option( Catalog::JOB_KEY, $job, false );
-		return $this->progress();
+		return $this->run( true );
 	}
 
 	public function batch(): array {
-		// Atomic option lock works across workers, unlike a get/set transient pair.
-		$lock = 'llmf_catalog_scan_lock';
-		if ( ! add_option( $lock, time(), '', false ) ) {
-			if ( (int) get_option( $lock ) < time() - 120 ) {
-				delete_option( $lock );
-			}
-			return $this->progress();
+		return $this->run( false );
+	}
+
+	/** Starting and continuing must share a lease so a running worker cannot overwrite a restart. */
+	private function run( bool $restart ): array {
+		$lease = Lease::acquire( 'llmf_catalog_scan_lock', 120 );
+		if ( ! $lease ) {
+			return $this->read_progress( false );
 		}
 		try {
+			// Plugin::init() may have read the status before a previous worker released its lease.
+			Options::refresh_worker_cache( array( Catalog::JOB_KEY, Catalog::TOPICS_KEY, Options::OPTION_KEY, Llms::PUBLICATION_KEY ) );
+			$generation = $this->catalog->generation( true );
 			$job = get_option( Catalog::JOB_KEY, array() );
-			if ( ! is_array( $job ) || ( $job['generation'] ?? null ) !== $this->catalog->generation() ) {
-				$this->start();
-				$job = get_option( Catalog::JOB_KEY );
+			$topics = ! $restart && is_array( $job ) ? $this->catalog->topics( $job ) : null;
+			$reader = $this->snapshot();
+			$root = $restart ? '' : ( new Llms( $reader->options, false ) )->published_content();
+			$root_hash = hash( 'sha256', $root );
+			// A batch must never append to a partial write or count links across two different maps.
+			if ( $topics === null || ( $job['rootHash'] ?? $root_hash ) !== $root_hash ) {
+				$topics = array();
+				$job = array(
+					'generation' => $generation, 'complete' => false, 'after' => 0, 'startedAt' => gmdate( 'c' ),
+					'scanned' => 0, 'exportable' => 0, 'notExportable' => 0, 'inShortMap' => 0,
+					'descriptionSources' => array(), 'warnings' => array(), 'overrides' => array(),
+				);
 			}
 			if ( ! empty( $job['complete'] ) ) {
-				return $this->progress();
+				return $this->read_progress( false );
 			}
-			$generation = $job['generation'];
-			Content::anonymous( function () use ( &$job ) {
-				$page = $this->catalog->scan( '', (int) $job['after'] );
-				$root = ( new Llms( $this->options, false ) )->generated_content();
-				$job['scanned'] += $page['scanned'];
-				$job['exportable'] += count( $page['posts'] );
-				$job['notExportable'] += $page['scanned'] - count( $page['posts'] );
-				foreach ( $page['posts'] as $post ) {
-					$description = $this->options->get()['content_profile'] === 'enhanced' ? Content::description( $post, $this->options ) : array( 'text' => $this->options->llms_description_for_post( $post ), 'source' => 'legacy', 'warnings' => array() );
-					$this->count( $job['descriptionSources'], $description['source'] );
-					$render = $this->exporter->inspect( $post );
-					foreach ( array_unique( array_merge( $render['warnings'], $description['warnings'] ) ) as $warning ) {
-						$this->count( $job['warnings'], $warning );
-					}
-					$this->count( $job['overrides'], Content::override_state( $post ) );
-					$url = ! empty( $this->options->get()['enabled_markdown'] ) ? $this->options->markdown_url_for_post( $post ) : get_permalink( $post );
-					if ( strpos( $root, '](' . Markdown::url_destination( $url ) . ')' ) !== false ) {
-						$job['inShortMap'] ++;
-					}
-					foreach ( $this->catalog->taxonomies( $post->post_type ) as $taxonomy ) {
-						$terms = get_the_terms( $post, $taxonomy );
-						foreach ( is_array( $terms ) ? $terms : array() as $term ) {
-							$job['topics'][ $post->post_type ][ $taxonomy ][ $term->term_id ] = true;
-						}
-					}
-				}
-				$job['after'] = $page['next'];
-				$job['complete'] = $page['next'] === 0;
-			} );
-			// A concurrent edit makes this batch obsolete; never publish a mixed projection.
-			if ( $generation === $this->catalog->generation() ) {
+			if ( ! $restart ) {
+				$job['rootHash'] = $root_hash;
+				Content::anonymous( function () use ( &$job, &$topics, $reader, $root ) {
+					$reader->scan_batch( $job, $topics, $reader->destinations( $root ) );
+				} );
 				$job['updatedAt'] = gmdate( 'c' );
-				update_option( Catalog::JOB_KEY, $job, false );
 			}
-			return $this->progress();
+			$this->save_batch( $job, $topics, $lease );
+			return $this->read_progress( false );
 		} finally {
-			delete_option( $lock );
+			$lease->release();
 		}
+	}
+
+	private function scan_batch( array &$job, array &$topics, array $destinations ): void {
+		$page = $this->catalog->scan( '', (int) $job['after'] );
+		$job['scanned'] += $page['scanned'];
+		$job['exportable'] += count( $page['posts'] );
+		$job['notExportable'] += $page['scanned'] - count( $page['posts'] );
+		$taxonomies = array();
+		foreach ( $page['posts'] as $post ) {
+			$analysis = $this->exporter->analyze( $post );
+			$this->count( $job['descriptionSources'], $analysis['description']['source'] );
+			$this->count( $job['overrides'], $analysis['overrideState'] );
+			foreach ( array_unique( array_merge( $analysis['warnings'], $analysis['description']['warnings'] ) ) as $warning ) {
+				$this->count( $job['warnings'], $warning );
+			}
+			if ( $destinations && isset( $destinations[ $this->options->index_url( $post ) ] ) ) {
+				$job['inShortMap'] ++;
+			}
+			$type = $post->post_type;
+			$taxonomies[ $type ] = $taxonomies[ $type ] ?? $this->catalog->taxonomies( $type );
+			foreach ( $taxonomies[ $type ] as $taxonomy ) {
+				$terms = get_the_terms( $post, $taxonomy );
+				foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+					$topics[ $type ][ $taxonomy ][ $term->term_id ] = true;
+				}
+			}
+		}
+		$job['after'] = $page['next'];
+		$job['complete'] = $page['next'] === 0;
+	}
+
+	/** Publish progress last. Readers reject a partial write even within the same generation. */
+	private function save_batch( array $job, array $topics, Lease $lease ): void {
+		if ( ! $lease->owned() || $job['generation'] !== $this->catalog->generation( true ) ) {
+			return;
+		}
+		$hash = hash( 'sha256', serialize( $topics ) );
+		if ( ( $job['topicsHash'] ?? null ) !== $hash ) {
+			$projection = array( 'generation' => $job['generation'], 'topics' => $topics );
+			if ( ! $lease->publish( Catalog::TOPICS_KEY, $projection, $job['generation'] ) ) {
+				return;
+			}
+			if ( ! $lease->owned() || $job['generation'] !== $this->catalog->generation( true ) ) {
+				return;
+			}
+			$job['topicsHash'] = $hash;
+		}
+		$lease->publish( Catalog::JOB_KEY, $job, $job['generation'] );
 	}
 
 	private function count( array &$counts, string $key ): void {

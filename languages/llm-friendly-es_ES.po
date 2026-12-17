@@ -1248,6 +1248,16 @@ msgstr "Todo el contenido público seleccionado, con índices temáticos y pagin
 #: inc/Admin.php:827
 msgid "Item count and excerpt controls below apply to legacy mode. Structured mode lists up to five recently modified items per type with descriptions."
 msgstr "Los controles de cantidad y extractos siguientes se aplican al modo anterior. El modo estructurado muestra hasta cinco elementos modificados recientemente por tipo, con descripciones."
+
 #: inc/Plugin.php
 msgid "Gone"
 msgstr "Ya no disponible"
+
+#: inc/Admin.php:294
+#: inc/Admin.php:319
+msgid "Select at least one post type to export."
+msgstr "Selecciona al menos un tipo de contenido para exportar."
+
+#: inc/Admin.php:1018
+msgid "Unavailable item"
+msgstr "Elemento no disponible"

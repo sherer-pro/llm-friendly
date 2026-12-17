@@ -80,12 +80,12 @@ foreach ( array( 'legacy', 'structured' ) as $index_mode ) {
 	};
 	add_filter( 'the_title', $privacy_change, 10, 2 );
 	assert_true( ! $root->regenerate( true ) && $changed, 'Concurrent privacy change aborts stale root publication: ' . $index_mode );
-	assert_not_contains_text( 'PRIVATE_RACE_MARKER', $unavailable_options->get()['llms_cache'], 'Invalidated root stays free of private content: ' . $index_mode );
+	assert_not_contains_text( 'PRIVATE_RACE_MARKER', $root->published_content(), 'Invalidated root stays free of private content: ' . $index_mode );
 	remove_filter( 'the_title', $privacy_change );
 	$GLOBALS['llmf_test_posts'][901]->post_status = 'publish';
 	assert_true( $root->regenerate( true ), 'A clean regeneration recovers after an interrupted build: ' . $index_mode );
 	$GLOBALS['llmf_test_posts'][901]->post_status = 'private';
-	assert_true( ! call_private( $root, 'cached_root_is_public' ), 'Cached root revalidates current visibility in both modes: ' . $index_mode );
+	assert_true( $root->published_content() === '', 'Cached root revalidates current visibility in both modes: ' . $index_mode );
 }
 $GLOBALS['llmf_test_options'] = $unavailable_options_before;
 $GLOBALS['llmf_test_posts'] = $unavailable_posts_before;

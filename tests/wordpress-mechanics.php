@@ -4,15 +4,7 @@
  * LLMF_WP_ROOT=/absolute/wp/path LLMF_TEST_ALLOW_WRITES=1 php tests/wordpress-mechanics.php
  * Optional LLMF_HTTP_RESOLVE=host:443:127.0.0.1; no TLS verification bypass.
  */
-if ( getenv( 'LLMF_TEST_ALLOW_WRITES' ) !== '1' || ! getenv( 'LLMF_WP_ROOT' ) ) {
-	fwrite( STDERR, "Set LLMF_WP_ROOT and LLMF_TEST_ALLOW_WRITES=1 for a disposable/local site.\n" );
-	exit( 2 );
-}
-require rtrim( getenv( 'LLMF_WP_ROOT' ), '/\\' ) . '/wp-load.php';
-if ( ! class_exists( 'LLMFriendly\Catalog' ) ) {
-	fwrite( STDERR, "Activate this checkout of LLM Friendly first.\n" );
-	exit( 2 );
-}
+require __DIR__ . '/wordpress-bootstrap.php';
 
 use LLMFriendly\Admin;
 use LLMFriendly\Options;
@@ -33,7 +25,7 @@ $failures = array();
 $original_user = get_current_user_id();
 $original_cookie = $_COOKIE;
 $snapshots = array();
-foreach ( array( Options::OPTION_KEY, 'rewrite_rules', 'llmf_catalog_generation', Catalog::JOB_KEY, 'llmf_root_ids', 'llmf_root_dependencies', 'llmf_catalog_scan_lock', '_transient_llmf_flush_rewrite_rules', '_transient_timeout_llmf_flush_rewrite_rules', '_transient_llmf_llms_regen_lock', '_transient_timeout_llmf_llms_regen_lock', '_transient_llmf_llms_regen_pending', '_transient_timeout_llmf_llms_regen_pending' ) as $key ) {
+foreach ( array( Options::OPTION_KEY, 'rewrite_rules', 'llmf_catalog_generation', Catalog::JOB_KEY, Catalog::TOPICS_KEY, Llms::PUBLICATION_KEY, Llms::LEASE_KEY, '_transient_llmf_llms_regen_retry', '_transient_timeout_llmf_llms_regen_retry', 'llmf_catalog_scan_lock', '_transient_llmf_flush_rewrite_rules', '_transient_timeout_llmf_flush_rewrite_rules', '_transient_llmf_llms_regen_lock', '_transient_timeout_llmf_llms_regen_lock', '_transient_llmf_llms_regen_pending', '_transient_timeout_llmf_llms_regen_pending' ) as $key ) {
 	$marker = new stdClass();
 	$value = get_option( $key, $marker );
 	$snapshots[ $key ] = array( 'exists' => $value !== $marker, 'value' => $value );
@@ -155,14 +147,21 @@ try {
 	$llms = new Llms( $options, false );
 	$diagnostics = new Diagnostics( $options, $catalog, $exporter, false );
 	runtime_assert( $llms->regenerate( true ), 'Root regeneration succeeds.' );
+	// Simulate restoring a previous publication through the Options API with autoload enabled.
+	$restored = get_option( Llms::PUBLICATION_KEY );
+	delete_option( Llms::PUBLICATION_KEY );
+	add_option( Llms::PUBLICATION_KEY, $restored, '', true );
+	runtime_assert( isset( wp_load_alloptions()[ Llms::PUBLICATION_KEY ] ), 'A restored map can be in alloptions.' );
+	runtime_assert( $llms->regenerate( true ) && get_option( Llms::PUBLICATION_KEY )['revision'] === $restored['revision'] + 1
+		&& ! isset( wp_load_alloptions()[ Llms::PUBLICATION_KEY ] ), 'Rebuilding an autoloaded map exposes the new revision immediately without autoload.' );
 	$root = runtime_http( home_url( '/llms.txt' ) );
-	runtime_assert( $root['status'] === 200 && strpos( $root['body'], $catalog->url() ) !== false, 'Structured root is served over verified HTTPS.' );
+	runtime_assert( $root['status'] === 200 && strpos( $root['body'], $catalog->url() ) !== false, 'Structured root is served over HTTP(S).' );
 	$index = runtime_http( $catalog->url( 'post', '', 0, $reuse ) );
 	foreach ( array( home_url( '/llms.txt' ) => $root, $catalog->url( 'post', '', 0, $reuse ) => $index ) as $url => $get ) {
 		$head = runtime_http( $url, 'HEAD' );
 		runtime_assert( $head['status'] === 200 && $head['body'] === '' && $head['headers']['etag'] === $get['headers']['etag'], 'Index HEAD matches GET validators without a body.' );
 	}
-	runtime_assert( $index['status'] === 200 && strpos( $index['body'], $run ) !== false, 'Type catalog is reachable over HTTPS.' );
+	runtime_assert( $index['status'] === 200 && strpos( $index['body'], $run ) !== false, 'Type catalog is reachable over HTTP(S).' );
 	foreach ( $questions as $id => $case ) {
 		$post = get_post( $id );
 		$url = $options->markdown_url_for_post( $post );
@@ -197,6 +196,16 @@ try {
 	runtime_assert( $catalog_after['status'] === 200 && strpos( $catalog_after['body'], '](' . $options->markdown_url_for_post( get_post( $ids[0] ) ) . ')' ) === false, 'Privacy revokes warmed catalog and old validators in manual mode.' );
 	$root_after = runtime_http( home_url( '/llms.txt' ) );
 	runtime_assert( strpos( $root_after['body'], '](' . $options->markdown_url_for_post( get_post( $ids[0] ) ) . ')' ) === false, 'Privacy revokes warmed root in manual mode.' );
+	$root_ims = runtime_http( home_url( '/llms.txt' ), 'GET', array( 'If-Modified-Since: ' . $root_after['headers']['last-modified'] ) );
+	runtime_assert( $root_ims['status'] === 200 && ! isset( $root_ims['headers']['last-modified'] ) && $root_ims['body'] === $root_after['body'], 'Date-only validation never hides a root change within the same second.' );
+	$root_etag = runtime_http( home_url( '/llms.txt' ), 'GET', array( 'If-None-Match: ' . $root_after['headers']['etag'] ) );
+	runtime_assert( $root_etag['status'] === 304 && $root_etag['body'] === '', 'Current root ETag still allows a bodyless 304.' );
+	$lease = LLMFriendly\Lease::acquire( Llms::LEASE_KEY, 120 );
+	try {
+		runtime_assert( $lease && $lease->owned() && ! $llms->regenerate( true ), 'A second database lease cannot replace the first owner.' );
+	} finally {
+		if ( $lease ) { $lease->release(); }
+	}
 	$reuse_post = get_post( $ids[9] );
 	$reuse_before = runtime_http( $options->markdown_url_for_post( $reuse_post ) );
 	wp_update_post( array( 'ID' => $reuse, 'post_content' => '<!-- wp:paragraph --><p>LLMF_FACT_10 changed shared fact.</p><!-- /wp:paragraph -->' ) );
@@ -210,6 +219,22 @@ try {
 	runtime_assert( strpos( runtime_http( $options->markdown_url_for_post( get_post( $ids[9] ) ) )['body'], 'changed shared fact' ) === false, 'Hidden reusable content is revoked.' );
 	$nested_hidden = runtime_post( array( 'post_content' => '<!-- wp:group --><div class="wp-block-group"><!-- wp:block {"ref":' . $reuse . '} /--></div><!-- /wp:group -->' ) );
 	runtime_assert( strpos( $exporter->inspect( get_post( $nested_hidden ) )['markdown'], 'changed shared fact' ) === false, 'A container cannot re-render a reusable child removed by privacy checks.' );
+	$override_post = runtime_post( array( 'post_content' => '<p>Independent parent</p>' ) );
+	$override_url = $options->markdown_url_for_post( get_post( $override_post ) );
+	update_post_meta( $override_post, Exporter::META_MD_OVERRIDE, '<!-- wp:quote --><blockquote><!-- wp:block {"ref":' . $reuse . '} /--></blockquote><!-- /wp:quote -->' );
+	foreach ( array( 'legacy', 'enhanced' ) as $profile ) {
+		$options->update( array( 'content_profile' => $profile ) );
+		$marker = $run . '-' . $profile;
+		wp_update_post( array( 'ID' => $reuse, 'post_status' => 'publish', 'post_content' => '<!-- wp:paragraph --><p>' . $marker . ' first</p><!-- /wp:paragraph -->' ) );
+		$warm = runtime_http( $override_url );
+		runtime_assert( $warm['status'] === 200 && strpos( $warm['body'], $marker . ' first' ) !== false, 'A nested manual source renders in ' . $profile );
+		wp_update_post( array( 'ID' => $reuse, 'post_content' => '<!-- wp:paragraph --><p>' . $marker . ' second</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Sibling paragraph</p><!-- /wp:paragraph -->' ) );
+		$updated = runtime_http( $override_url, 'GET', array( 'If-None-Match: ' . $warm['headers']['etag'] ) );
+		runtime_assert( $updated['status'] === 200 && strpos( $updated['body'], $marker . ' second' ) !== false && strpos( $updated['body'], 'Sibling paragraph' ) !== false, 'Updated source and both slots appear in ' . $profile );
+		wp_update_post( array( 'ID' => $reuse, 'post_status' => 'private' ) );
+		$hidden = runtime_http( $override_url, 'GET', array( 'If-None-Match: ' . $updated['headers']['etag'] ) );
+		runtime_assert( $hidden['status'] === 200 && strpos( $hidden['body'], $marker ) === false && strpos( $hidden['body'], 'Sibling paragraph' ) === false, 'A hidden manual dependency revokes the old ETag and text in ' . $profile );
+	}
 	$diagnostics->start();
 	for ( $batch = 0; $batch < 200; $batch ++ ) { $progress = $diagnostics->batch(); if ( $progress['status'] === 'complete' ) { break; } }
 	runtime_assert( $progress['status'] === 'complete', 'Coverage completes on the local fixture scope.' );
@@ -368,7 +393,7 @@ try {
 	runtime_assert( $restored_cron === $cron, 'Original plugin cron events were restored exactly.' );
 	$cache_keys = array_flip( array( 'llms_cache', 'llms_cache_ts', 'llms_cache_rev', 'llms_cache_hash', 'llms_cache_settings_hash' ) );
 	$settings = array_diff_key( $options->get(), $cache_keys );
-	if ( ! get_transient( 'llmf_llms_regen_lock' ) ) {
+	if ( ! Llms::locked() ) {
 		( new Llms( $options, false ) )->regenerate( true );
 		runtime_assert( array_diff_key( $options->get(), $cache_keys ) === $settings, 'Post-test cache refresh preserves every user setting.' );
 	}

@@ -19,10 +19,40 @@ function is_wp_error( $value ) { return $value instanceof LLMF_Test_Error; }
 class LLMF_Test_Error {}
 class LLMF_Test_Wpdb {
 	public string $posts = 'wp_posts';
-	public function prepare( $sql, ...$args ) { return vsprintf( $sql, $args ); }
+	public string $options = 'wp_options';
+	private array $params = array();
+	public function prepare( $sql, ...$args ) {
+		$this->params = $args;
+		return vsprintf( $sql, $args );
+	}
+	public function get_var( $sql ) { return get_option( $this->params[0], null ); }
+	public function query( $sql ) {
+		if ( strpos( $sql, 'INSERT INTO wp_options' ) === 0 ) {
+			list( $key, $data, $lock, $owner, $generation ) = $this->params;
+			if ( isset( $GLOBALS['llmf_test_before_publish'] ) ) {
+				$GLOBALS['llmf_test_before_publish']( $key );
+			}
+			if ( get_option( $lock ) !== $owner || get_option( 'llmf_catalog_generation', '0' ) !== $generation ) { return 0; }
+			return update_option( $key, unserialize( $data, array( 'allowed_classes' => false ) ) ) ? 1 : false;
+		}
+		if ( strpos( $sql, 'INSERT IGNORE' ) !== 0 ) { throw new RuntimeException( 'Unexpected SQL.' ); }
+		return (int) add_option( $this->params[0], $this->params[1] );
+	}
+	public function update( $table, $data, $where ) {
+		if ( get_option( $where['option_name'] ) !== $where['option_value'] ) { return 0; }
+		return (int) update_option( $where['option_name'], $data['option_value'] );
+	}
+	public function delete( $table, $where ) {
+		if ( get_option( $where['option_name'] ) !== $where['option_value'] ) { return 0; }
+		return (int) delete_option( $where['option_name'] );
+	}
 }
 $GLOBALS['wpdb'] = new LLMF_Test_Wpdb();
-function delete_option( $key ) { unset( $GLOBALS['llmf_test_options'][ $key ] ); return true; }
+function delete_option( $key ) {
+	if ( ! empty( $GLOBALS['llmf_test_failed_options'][ $key ] ) ) { return false; }
+	unset( $GLOBALS['llmf_test_options'][ $key ] );
+	return true;
+}
 function update_post_meta( $id, $key, $value ) { $GLOBALS['llmf_test_meta'][ $id ][ $key ] = $value; return true; }
 function delete_post_meta( $id, $key ) { unset( $GLOBALS['llmf_test_meta'][ $id ][ $key ] ); return true; }
 function wp_safe_remote_get( $url, $args ) {

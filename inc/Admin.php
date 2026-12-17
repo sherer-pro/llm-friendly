@@ -290,20 +290,35 @@ final class Admin {
 	public function sanitize_options($input) {
 		if ( is_array( $input ) && ! empty( $input['_llmf_complete'] ) ) {
 			$input = $this->complete_form( $input );
+			if ( $input === null ) {
+				add_settings_error( Options::OPTION_KEY, 'llmf_empty_types', __( 'Select at least one post type to export.', 'llm-friendly' ) );
+				return get_option( Options::OPTION_KEY, $this->options->defaults() );
+			}
 		}
 		return $this->options->sanitize($input);
 	}
 
 	/** Full forms explicitly clear unchecked fields; partial updates retain absent values. */
-	private function complete_form( array $input ): array {
+	private function complete_form( array $input ): ?array {
+		$input['post_types'] = $this->options->sanitize_post_types( $input['post_types'] ?? array(), false );
+		if ( ! $input['post_types'] ) {
+			return null;
+		}
 		foreach ( array( 'enabled_markdown', 'enabled_llms_txt', 'enabled_content_negotiation', 'llms_send_noindex', 'md_send_noindex', 'llms_show_excerpt' ) as $key ) {
 			if ( ! array_key_exists( $key, $input ) ) {
 				$input[ $key ] = 0;
 			}
 		}
-		$input['post_types'] = $input['post_types'] ?? array();
 		$input['excluded_posts'] = $input['excluded_posts'] ?? array();
 		return $input;
+	}
+
+	private function ajax_complete_form( array $input ): array {
+		$form = $this->complete_form( $input );
+		if ( $form === null ) {
+			wp_send_json_error( array( 'message' => __( 'Select at least one post type to export.', 'llm-friendly' ) ), 400 );
+		}
+		return $form;
 	}
 
 	/**
@@ -522,62 +537,6 @@ final class Admin {
 	}
 
 	/**
-	 * Return admin cache status for the overview.
-	 *
-	 * @param array<string,mixed> $opt Current options.
-	 * @return string Cache status.
-	 */
-	private function cache_status_from_options( array $opt ): string {
-		if ( empty( $opt['enabled_llms_txt'] ) ) {
-			return 'disabled';
-		}
-
-		$content = isset( $opt['llms_cache'] ) ? trim( (string) $opt['llms_cache'] ) : '';
-		$hash    = isset( $opt['llms_cache_settings_hash'] ) ? (string) $opt['llms_cache_settings_hash'] : '';
-
-		if ( $content === '' || $hash === '' ) {
-			return 'not_cached';
-		}
-
-		$current = $this->llms_settings_hash_from_options( $opt );
-		if ( ! hash_equals( $hash, $current ) ) {
-			return 'needs_regeneration';
-		}
-
-		return 'cached';
-	}
-
-	/**
-	 * Build the same settings hash used by the llms.txt cache.
-	 *
-	 * @param array<string,mixed> $settings Plugin options.
-	 * @return string Settings hash.
-	 */
-	private function llms_settings_hash_from_options( array $settings ): string {
-		$subset = array(
-			'enabled_markdown'          => ! empty( $settings['enabled_markdown'] ) ? 1 : 0,
-			'enabled_llms_txt'          => ! empty( $settings['enabled_llms_txt'] ) ? 1 : 0,
-			'base_path'                 => isset( $settings['base_path'] ) ? (string) $settings['base_path'] : '',
-			'post_types'                => $this->options->selected_post_types( $settings ),
-			'llms_recent_limit'         => isset( $settings['llms_recent_limit'] ) ? (int) $settings['llms_recent_limit'] : 0,
-			'site_title_override'       => isset( $settings['site_title_override'] ) ? (string) $settings['site_title_override'] : '',
-			'site_description_override' => isset( $settings['site_description_override'] ) ? (string) $settings['site_description_override'] : '',
-			'sitemap_url'               => isset( $settings['sitemap_url'] ) ? (string) $settings['sitemap_url'] : '',
-			'llms_custom_markdown'      => isset( $settings['llms_custom_markdown'] ) ? (string) $settings['llms_custom_markdown'] : '',
-			'llms_essential_links'      => isset( $settings['llms_essential_links'] ) ? (string) $settings['llms_essential_links'] : '',
-			'llms_show_excerpt'         => ! empty( $settings['llms_show_excerpt'] ) ? 1 : 0,
-			'excluded_posts'            => isset( $settings['excluded_posts'] ) && is_array( $settings['excluded_posts'] ) ? $settings['excluded_posts'] : array(),
-		);
-
-		$encoded = wp_json_encode( $subset );
-		if ( is_string( $encoded ) && $encoded !== '' ) {
-			return sha1( $encoded );
-		}
-
-		return sha1( serialize( $subset ) );
-	}
-
-	/**
 	 * Return translated cache status label.
 	 *
 	 * @param string $status Cache status.
@@ -665,7 +624,7 @@ final class Admin {
 		$opt              = $this->options->get();
 		$selected         = $this->selected_post_types();
 		$excluded_total   = $this->excluded_total( $opt );
-		$cache_status     = $this->cache_status_from_options( $opt );
+		$cache_status     = $this->llms->cache_status_from_options( $opt );
 		$markdown_enabled = ! empty( $opt['enabled_markdown'] );
 		$llms_enabled     = ! empty( $opt['enabled_llms_txt'] );
 		$regen_mode       = isset( $opt['llms_regen_mode'] ) && (string) $opt['llms_regen_mode'] === 'manual' ? 'manual' : 'auto';
@@ -1032,7 +991,7 @@ final class Admin {
 		$query_args = array(
 			'post_type'              => $post_type,
 			'post__in'               => $excluded_ids,
-			'orderby'                => 'post__in',
+			'orderby'                => 'none',
 			'posts_per_page'         => count( $excluded_ids ),
 			'post_status'            => 'publish',
 			'no_found_rows'          => true,
@@ -1041,16 +1000,22 @@ final class Admin {
 			'update_post_term_cache' => false,
 		);
 
-		$items = array();
-		$found = get_posts( $query_args );
-		foreach ( (array) $found as $post ) {
-			if ( ! ( $post instanceof \WP_Post ) ) {
+		$titles = array();
+		$query = new \WP_Query( $query_args );
+		foreach ( $query->posts as $post ) {
+			if ( ! ( $post instanceof \WP_Post ) || $post->post_type !== $post_type || $post->post_status !== 'publish' || ! empty( $post->post_password )
+				|| ! apply_filters( 'llmf_can_export_post', true, $post, 'llms' ) ) {
 				continue;
 			}
+			$titles[ $post->ID ] = $this->post_picker_title( $post );
+		}
 
+		// Keep the checked control for a hidden item without exposing its title.
+		$items = array();
+		foreach ( $excluded_ids as $id ) {
 			$items[] = array(
-				'id'    => (int) $post->ID,
-				'title' => $this->post_picker_title( $post ),
+				'id'    => $id,
+				'title' => $titles[ $id ] ?? __( 'Unavailable item', 'llm-friendly' ),
 			);
 		}
 
@@ -1370,7 +1335,7 @@ final class Admin {
 	private function mechanics_candidate(): Options {
 		$input = isset( $_POST[ Options::OPTION_KEY ] ) && is_array( $_POST[ Options::OPTION_KEY ] ) ? wp_unslash( $_POST[ Options::OPTION_KEY ] ) : array();
 		if ( ! empty( $input['_llmf_complete'] ) ) {
-			$input = $this->complete_form( $input );
+			$input = $this->ajax_complete_form( $input );
 		}
 		return $this->options->candidate( $input );
 	}
@@ -1468,8 +1433,11 @@ final class Admin {
 			wp_send_json_error( array( 'message' => __( 'Settings payload is missing.', 'llm-friendly' ) ), 400 );
 		}
 
-		$input = $this->complete_form( wp_unslash( $_POST[ Options::OPTION_KEY ] ) );
-		$saved = $this->options->update( is_array( $input ) ? $input : array() );
+		$input = $this->ajax_complete_form( wp_unslash( $_POST[ Options::OPTION_KEY ] ) );
+		$saved = $this->options->update( $input );
+		if ( ! $saved ) {
+			wp_send_json_error( array( 'message' => __( 'Settings could not be saved. Please try again.', 'llm-friendly' ) ), 500 );
+		}
 
 		wp_send_json_success(
 			array(
@@ -2039,10 +2007,7 @@ final class Admin {
 		}
 		$description = get_post_meta( $post->ID, Options::META_LLMS_DESCRIPTION, true );
 		$description = is_string( $description ) ? $description : '';
-		$description_max = (int) apply_filters( 'llmf_llms_description_max_length', 500 );
-		if ( $description_max < 1 ) {
-			$description_max = 500;
-		}
+		$description_max = $this->options->description_max_length();
 
 		wp_nonce_field( 'llmf_md_override_save', 'llmf_md_override_nonce' );
 

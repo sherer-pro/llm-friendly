@@ -83,7 +83,7 @@ if ( ! class_exists( 'WP_Query' ) ) {
 			if ( ( $args['orderby'] ?? '' ) === 'post__in' ) { usort( $posts, function ( $a, $b ) use ( $args ) { return array_search( $a->ID, $args['post__in'], true ) <=> array_search( $b->ID, $args['post__in'], true ); } ); }
 			if ( is_array( $args['orderby'] ?? null ) && isset( $args['orderby']['modified'] ) ) { usort( $posts, function ( $a, $b ) { return strcmp( $b->post_modified_gmt, $a->post_modified_gmt ) ?: ( $b->ID <=> $a->ID ); } ); }
 			apply_filters( 'posts_where', '', $this );
-			$this->posts = array_slice( $posts, 0, max( 0, $limit ) );
+			$this->posts = array_slice( $posts, (int) ( $args['offset'] ?? 0 ), max( 0, $limit ) );
 		}
 	}
 }
@@ -161,6 +161,7 @@ function current_user_can( $capability, ...$args ) { return ! empty( $GLOBALS['l
 function get_current_user_id() { return $GLOBALS['llmf_test_user_id']; }
 function wp_set_current_user( $id ) { $GLOBALS['llmf_test_user_id'] = (int) $id; }
 function register_post_meta( $type, $key, $args ) { $GLOBALS['llmf_test_registered_meta'][ $type ][ $key ] = $args; return true; }
+function add_rewrite_rule( $regex, $query, $after = 'bottom' ) {}
 function wp_json_encode( $value, $flags = 0, $depth = 512 ) { return json_encode( $value, $flags ); }
 function admin_url( $path = '' ) { return 'https://example.test/wp-admin/' . ltrim( (string) $path, '/' ); }
 function wp_create_nonce( $action = -1 ) { return 'test-nonce'; }
@@ -211,6 +212,8 @@ function wp_nonce_field( $action = -1, $name = '_wpnonce', $referer = true, $dis
 	return $html;
 }
 function register_setting( $option_group, $option_name, $args = array() ) { return true; }
+function add_settings_error( $setting, $code, $message, $type = 'error' ) { $GLOBALS['llmf_test_settings_errors'][] = $message; }
+function add_query_arg( $args, $url ) { return $url . '?' . http_build_query( $args ); }
 function add_settings_section( $id, $title, $callback, $page ) {
 	$GLOBALS['wp_settings_sections'][ $page ][ $id ] = array(
 		'id'       => $id,
@@ -296,6 +299,9 @@ function get_bloginfo( $show = '' ) {
 	return '';
 }
 function get_option( $key, $default = false ) {
+	if ( isset( $GLOBALS['llmf_test_option_reads'] ) ) {
+		$GLOBALS['llmf_test_option_reads'][ $key ] = ( $GLOBALS['llmf_test_option_reads'][ $key ] ?? 0 ) + 1;
+	}
 	return array_key_exists( $key, $GLOBALS['llmf_test_options'] ) ? $GLOBALS['llmf_test_options'][ $key ] : $default;
 }
 function get_stylesheet() { return get_option( 'stylesheet', 'test-theme' ); }
@@ -303,6 +309,7 @@ function get_template() { return get_option( 'template', 'test-theme' ); }
 function is_multisite() { return get_option( 'test_multisite', false ); }
 function get_site_option( $key, $default = false ) { return get_option( 'site_' . $key, $default ); }
 function update_option( $key, $value, $autoload = null ) {
+	if ( ! empty( $GLOBALS['llmf_test_failed_options'][ $key ] ) ) { return false; }
 	$GLOBALS['llmf_test_options'][ $key ] = apply_filters( 'sanitize_option_' . $key, $value );
 	return true;
 }
@@ -362,6 +369,7 @@ function get_the_author_meta( $field, $user_id ) { return 'Author Name'; }
 function get_page_uri( $post ) { return $post instanceof WP_Post ? $post->post_name : ''; }
 function post_password_required( $post = null ) { return false; }
 function get_post_meta( $post_id, $key = '', $single = false ) {
+	if ( isset( $GLOBALS['llmf_test_meta_reads'] ) ) { $GLOBALS['llmf_test_meta_reads'] ++; }
 	$meta = $GLOBALS['llmf_test_meta'][ (int) $post_id ][ $key ] ?? '';
 	return $single ? $meta : array( $meta );
 }
@@ -384,6 +392,7 @@ require_once __DIR__ . '/../inc/Markdown.php';
 require_once __DIR__ . '/../inc/Options.php';
 require_once __DIR__ . '/../inc/Response.php';
 require_once __DIR__ . '/../inc/Content.php';
+require_once __DIR__ . '/../inc/Lease.php';
 require_once __DIR__ . '/../inc/Catalog.php';
 require_once __DIR__ . '/../inc/Exporter.php';
 require_once __DIR__ . '/../inc/Llms.php';
@@ -433,6 +442,10 @@ function capture_json_response( callable $callback ): array {
 	}
 
 	throw new RuntimeException( 'Expected a JSON response.' );
+}
+
+if ( defined( 'LLMF_TEST_BOOTSTRAP_ONLY' ) && LLMF_TEST_BOOTSTRAP_ONLY ) {
+	return;
 }
 
 $options = new Options();
@@ -579,16 +592,11 @@ assert_contains_text( 'id="llmf-regenerate-submit"', $admin_html, 'Maintenance s
 assert_not_contains_text( 'id="submit"', $admin_html, 'Settings page does not emit duplicate submit ids.' );
 assert_occurrences( 'id="_wpnonce"', $admin_html, 1, 'Only the settings form uses the default WordPress nonce id.' );
 
-$preview_options = get_option( Options::OPTION_KEY, array() );
-$preview_options['llms_cache']               = 'cached-before-preview';
-$preview_options['llms_cache_ts']            = 123;
-$preview_options['llms_cache_rev']           = 7;
-$preview_options['llms_cache_hash']          = 'before-hash';
-$preview_options['llms_cache_settings_hash'] = 'stale-settings-hash';
-update_option( Options::OPTION_KEY, $preview_options, false );
-$before_preview = get_option( Options::OPTION_KEY, array() );
+$preview_publication = array( 'content' => 'cached-before-preview', 'settings_hash' => 'stale-settings-hash' );
+update_option( Llms::PUBLICATION_KEY, $preview_publication, false );
+$before_preview = $GLOBALS['llmf_test_options'];
 $preview        = $llms->preview();
-$after_preview  = get_option( Options::OPTION_KEY, array() );
+$after_preview  = $GLOBALS['llmf_test_options'];
 assert_true( $after_preview === $before_preview, 'Llms preview does not update cached option fields.' );
 assert_true( isset( $preview['enabled'] ) && $preview['enabled'] === true, 'Llms preview reports enabled state.' );
 assert_true( isset( $preview['url'] ) && $preview['url'] === 'https://example.test/llms.txt', 'Llms preview returns the public URL.' );
@@ -935,35 +943,36 @@ $scheduled_at = $GLOBALS['llmf_test_scheduled_events']['llmf_regenerate_llms_cac
 $llms->maybe_regenerate_on_save( 36, $auto_post, true );
 assert_true( $GLOBALS['llmf_test_scheduled_events']['llmf_regenerate_llms_cache'] === $scheduled_at, 'Repeated automatic regeneration requests are coalesced.' );
 $llms->regenerate_from_schedule();
-$after_schedule = get_option( Options::OPTION_KEY, array() );
-assert_true( isset( $after_schedule['llms_cache'] ) && trim( (string) $after_schedule['llms_cache'] ) !== '', 'Scheduled regeneration writes llms.txt cache.' );
-assert_true( isset( $after_schedule['llms_cache_settings_hash'] ) && (string) $after_schedule['llms_cache_settings_hash'] !== '', 'Scheduled regeneration writes settings hash.' );
+$after_schedule = get_option( Llms::PUBLICATION_KEY, array() );
+assert_true( isset( $after_schedule['content'] ) && trim( (string) $after_schedule['content'] ) !== '', 'Scheduled regeneration writes llms.txt cache.' );
+assert_true( isset( $after_schedule['settings_hash'] ) && (string) $after_schedule['settings_hash'] !== '', 'Scheduled regeneration writes settings hash.' );
 
-$locked_options = get_option( Options::OPTION_KEY, array() );
-$locked_options['llms_cache'] = 'locked-cache';
-$locked_options['llms_cache_settings_hash'] = 'locked-hash';
-update_option( Options::OPTION_KEY, $locked_options, false );
+$locked_options = get_option( Llms::PUBLICATION_KEY, array() );
+$locked_options['content'] = 'locked-cache';
+$locked_options['settings_hash'] = 'locked-hash';
+update_option( Llms::PUBLICATION_KEY, $locked_options, false );
 set_transient( 'llmf_llms_regen_lock', 1, 10 );
 $llms->regenerate( true );
-$after_locked_regen = get_option( Options::OPTION_KEY, array() );
-assert_true( $after_locked_regen['llms_cache'] === 'locked-cache', 'Manual regeneration respects an active regeneration lock.' );
+$after_locked_regen = get_option( Llms::PUBLICATION_KEY, array() );
+assert_true( $after_locked_regen['content'] === 'locked-cache', 'Manual regeneration respects an active regeneration lock.' );
 assert_true( (bool) get_transient( 'llmf_llms_regen_lock' ), 'Manual regeneration does not delete an active regeneration lock it did not acquire.' );
 delete_transient( 'llmf_llms_regen_lock' );
 
-$stale_options = get_option( Options::OPTION_KEY, array() );
-$stale_options['llms_cache_settings_hash'] = 'stale';
-update_option( Options::OPTION_KEY, $stale_options, false );
+$stale_options = get_option( Llms::PUBLICATION_KEY, array() );
+$stale_options['settings_hash'] = 'stale';
+update_option( Llms::PUBLICATION_KEY, $stale_options, false );
 $llms->regenerate( false );
-$after_stale_regen = get_option( Options::OPTION_KEY, array() );
-$expected_hash = call_private( $llms, 'settings_hash_from_options', array( $after_stale_regen ) );
-assert_true( $after_stale_regen['llms_cache_settings_hash'] === $expected_hash, 'Regeneration stores the current settings hash.' );
+$after_stale_regen = get_option( Llms::PUBLICATION_KEY, array() );
+$expected_hash = call_private( $llms, 'settings_hash_from_options', array( $options->get() ) );
+assert_true( $after_stale_regen['settings_hash'] === $expected_hash, 'Regeneration stores the current settings hash.' );
 
 // Settings API sanitization must not discard trusted internal cache writes.
 add_filter( 'sanitize_option_' . Options::OPTION_KEY, array( $admin, 'sanitize_options' ) );
 $settings_before_cache_write = get_option( Options::OPTION_KEY );
+$previous_revision = get_option( Llms::PUBLICATION_KEY )['revision'];
 assert_true( $llms->regenerate( true ), 'Internal regeneration succeeds with the Settings API sanitizer installed.' );
 $cache_after_write = get_option( Options::OPTION_KEY );
-assert_true( $cache_after_write['llms_cache_rev'] > $settings_before_cache_write['llms_cache_rev'], 'Administrative regeneration advances the cache revision.' );
+assert_true( get_option( Llms::PUBLICATION_KEY )['revision'] > $previous_revision, 'Administrative regeneration advances the cache revision.' );
 $options->update_cache( array( 'enabled_markdown' => 0 ) );
 assert_true( get_option( Options::OPTION_KEY )['enabled_markdown'] === $settings_before_cache_write['enabled_markdown'], 'The internal cache writer cannot change user settings.' );
 foreach ( $settings_before_cache_write as $key => $value ) {
@@ -974,7 +983,7 @@ foreach ( $settings_before_cache_write as $key => $value ) {
 $forged_input = $options->get();
 $forged_input['llms_cache'] = 'forged-cache';
 $options->update( $forged_input );
-assert_true( get_option( Options::OPTION_KEY )['llms_cache'] !== 'forged-cache', 'Ordinary settings input cannot inject cache contents after an internal write.' );
+assert_true( ! isset( get_option( Options::OPTION_KEY )['llms_cache'] ) && get_option( Llms::PUBLICATION_KEY )['content'] !== 'forged-cache', 'Ordinary settings input cannot inject cache contents after an internal write.' );
 set_transient( 'llmf_llms_regen_lock', 1, 10 );
 assert_true( ! $llms->regenerate( true ), 'A held lock reports unsuccessful regeneration.' );
 delete_transient( 'llmf_llms_regen_lock' );
@@ -982,7 +991,8 @@ delete_transient( 'llmf_llms_regen_lock' );
 foreach ( array( 'auto', 'manual' ) as $mode ) {
 	foreach ( array( 'private', 'draft', 'trash', 'password', 'delete' ) as $change ) {
 		$fixture = new WP_Post( array( 'ID' => 50, 'post_type' => 'post', 'post_name' => 'privacy-change', 'post_title' => 'Privacy change' ) );
-		$GLOBALS['llmf_test_options'][ Options::OPTION_KEY ] = array_merge( $options->defaults(), array( 'llms_regen_mode' => $mode, 'llms_cache' => 'previous-public-content' ) );
+		$GLOBALS['llmf_test_options'][ Options::OPTION_KEY ] = array_merge( $options->defaults(), array( 'llms_regen_mode' => $mode ) );
+		update_option( Llms::PUBLICATION_KEY, array( 'content' => 'previous-public-content' ) );
 		if ( $change === 'password' ) {
 			$fixture->post_password = 'test-only';
 			$llms->maybe_regenerate_on_save( 50, $fixture, true );
@@ -992,7 +1002,7 @@ foreach ( array( 'auto', 'manual' ) as $mode ) {
 			$fixture->post_status = $change;
 			$llms->maybe_regenerate_on_status_change( $change, 'publish', $fixture );
 		}
-		assert_true( get_option( Options::OPTION_KEY )['llms_cache'] === '', 'Privacy change ' . $change . ' immediately invalidates cache in ' . $mode . ' mode.' );
+		assert_true( get_option( Llms::PUBLICATION_KEY ) === false, 'Privacy change ' . $change . ' immediately invalidates cache in ' . $mode . ' mode.' );
 	}
 }
 remove_all_filters( 'sanitize_option_' . Options::OPTION_KEY );
@@ -1076,4 +1086,8 @@ unset( $GLOBALS['llmf_test_meta'][55] );
 require __DIR__ . '/mechanics.php';
 require __DIR__ . '/unavailable-markdown.php';
 $markdown_conversion_cases = require __DIR__ . '/markdown-conversion.php';
+require __DIR__ . '/export-quality.php';
+require __DIR__ . '/settings-quality.php';
+require __DIR__ . '/catalog-quality.php';
+require __DIR__ . '/publication-quality.php';
 echo 'OK: ' . (int) $GLOBALS['llmf_tests_run'] . " assertions\n";

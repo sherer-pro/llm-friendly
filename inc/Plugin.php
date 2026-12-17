@@ -104,6 +104,7 @@ final class Plugin {
 	 */
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( 'llmf_catalog_scan' );
+		wp_clear_scheduled_hook( 'llmf_regenerate_llms_cache' );
 		flush_rewrite_rules();
 	}
 
@@ -188,7 +189,7 @@ final class Plugin {
 					'show_in_rest'      => array(
 						'schema' => array(
 							'type'      => 'string',
-							'maxLength' => 500,
+							'maxLength' => $this->options->description_max_length(),
 							'context'   => array( 'edit' ),
 						),
 					),
@@ -228,8 +229,11 @@ final class Plugin {
 		$this->rewrites->add_rules();
 		$this->register_editor_meta();
 		$opt = $this->options->get();
+		if ( empty( $opt['enabled_llms_txt'] ) || $opt['llms_index_mode'] !== 'structured' ) {
+			return;
+		}
 		$job = get_option( Catalog::JOB_KEY, array() );
-		if ( ! empty( $opt['enabled_llms_txt'] ) && $opt['llms_index_mode'] === 'structured' && ( empty( $job['complete'] ) || ( $job['generation'] ?? '' ) !== $this->catalog->generation() ) && ! wp_next_scheduled( 'llmf_catalog_scan' ) ) {
+		if ( ( empty( $job['complete'] ) || empty( $job['topicsHash'] ) || ( $job['generation'] ?? '' ) !== $this->catalog->generation() ) && ! wp_next_scheduled( 'llmf_catalog_scan' ) ) {
 			wp_schedule_single_event( time() + 10, 'llmf_catalog_scan' );
 		}
 	}
@@ -452,13 +456,7 @@ final class Plugin {
 		status_header( 404 );
 		nocache_headers();
 
-		$template = get_404_template();
-		if ( $template && file_exists( $template ) ) {
-			include $template;
-			return;
-		}
-
-		echo esc_html__( 'Not Found', 'llm-friendly' );
+		// WordPress loads the 404 template after template_redirect, including its HEAD handling.
 	}
 
 	/**

@@ -105,7 +105,9 @@ final class Response {
 		header( 'Cache-Control: no-cache, must-revalidate, max-age=0' );
 		header( 'Retry-After: ' . max( 1, (int) $retry_after ) );
 
-		echo esc_html( get_status_header_desc( 503 ) );
+		if ( self::request_method() !== 'HEAD' ) {
+			echo esc_html( get_status_header_desc( 503 ) );
+		}
 		exit;
 	}
 

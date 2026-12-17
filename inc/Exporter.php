@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Exporter {
 	/** Invalidate cached representations when conversion rules change. */
-	private const FORMAT = 'markdown-3';
+	private const FORMAT = 'markdown-4';
 	/**
 	 * Post meta key used to override Markdown body.
 	 */
@@ -26,7 +26,6 @@ final class Exporter {
 	private bool $enhanced = false;
 	private string $canonical = '';
 	private array $warnings = array();
-	private array $dependencies = array();
 
 	/**
 	 * @param Options $options
@@ -81,14 +80,15 @@ final class Exporter {
 
 			// Markdown override affects cache key (post meta updates don't change post_modified).
 			$override      = $this->get_markdown_override( $post );
-			$override_hash = $override !== '' ? md5( $override ) : '0';
+			$trees         = $this->source_trees( $post, $override );
+			$override_hash = $override !== '' ? $trees['body']['fingerprint'] : '0';
 			$fallback_html = $this->fallback_html( $post, $override );
 			$fallback_hash = hash( 'sha256', $fallback_html );
-			$metadata      = $this->markdown_metadata_for_post( $post );
+			$metadata      = $this->markdown_metadata_for_post( $post, $trees['source'] );
 			$metadata_hash = $this->metadata_hash( $metadata );
 
 			$profile = $this->options->get()['content_profile'];
-			$source_hash = Content::fingerprint( $post );
+			$source_hash = $trees['source']['fingerprint'];
 
 			// Themes and plugins can change the output of render_block() without editing the post.
 			$render_environment = array(
@@ -101,7 +101,7 @@ final class Exporter {
 			$key = 'llmf_md_' . md5( $ver . '|' . Content::FORMAT . '|' . self::FORMAT . '|' . $profile . '|' . $post->ID . '|' . $modified . '|' . $override_hash . '|' . $metadata_hash . '|' . $source_hash . '|' . $fallback_hash . '|' . $environment_hash );
 			$md  = get_transient( $key );
 			if ( ! is_string( $md ) || $md === '' ) {
-				$md  = $this->post_to_markdown( $post, $override, $metadata, $fallback_html );
+				$md  = $this->post_to_markdown( $post, $override, $metadata, $fallback_html, $trees );
 				$ttl = (int) apply_filters( 'llmf_markdown_cache_ttl', 3600, $post );
 				if ( $ttl < 0 ) {
 					$ttl = 0;
@@ -113,16 +113,79 @@ final class Exporter {
 		} );
 	}
 
-	/** Editor diagnostics and previews always use the same anonymous representation. */
+	/** Previews use the same anonymous rendering path as public responses. */
 	public function inspect( WP_Post $post ): array {
 		return $this->with_render_context( $post, function () use ( $post ) {
 			if ( ! $this->options->can_export_post( $post, 'markdown' ) ) {
 				return array( 'markdown' => '', 'warnings' => array( 'not_exportable' ), 'dependencies' => array() );
 			}
 			$override = $this->get_markdown_override( $post );
-			$md = $this->post_to_markdown( $post, $override, array(), $this->fallback_html( $post, $override ) );
-			return array( 'markdown' => $md, 'warnings' => array_values( array_unique( $this->warnings ) ), 'dependencies' => array_keys( $this->dependencies ) );
+			$trees = $this->source_trees( $post, $override );
+			$md = $this->post_to_markdown( $post, $override, array(), $this->fallback_html( $post, $override ), $trees );
+			return array( 'markdown' => $md, 'warnings' => array_values( array_unique( $this->warnings ) ), 'dependencies' => array_keys( $trees['body']['dependencies'] ) );
 		} );
+	}
+
+	/** Keep the review fingerprint tied to the original source even when an override supplies the body. */
+	private function source_trees( WP_Post $post, string $override ): array {
+		$parsed = array();
+		$source = Content::analyze_source( $post->post_content, $parsed );
+		$override = trim( $override );
+		if ( $override === '' ) {
+			$body = $source;
+		} elseif ( strpos( $override, '<!-- wp:' ) !== false ) {
+			$body = Content::analyze_source( $override, $parsed );
+		} else {
+			// Plain Markdown is authoritative. Never parse examples inside it as source HTML.
+			$body = array(
+				'markdown'     => $override,
+				'blocks'       => array(),
+				'warnings'     => array(),
+				'dependencies' => array(),
+				'fingerprint'  => hash( 'sha256', $override ),
+			);
+		}
+		return array( 'source' => $source, 'body' => $body );
+	}
+
+	/** Static diagnostics skip block rendering, shortcode execution and Markdown output filters. */
+	public function analyze( WP_Post $post ): array {
+		return $this->with_render_context( $post, function () use ( $post ) {
+			$override = $this->get_markdown_override( $post );
+			$trees = $this->source_trees( $post, $override );
+			$enhanced = $this->options->get()['content_profile'] === 'enhanced';
+			$description = $enhanced ? Content::description( $post, $this->options, $trees['source'] )
+				: array( 'text' => $this->options->llms_description_for_post( $post ), 'source' => 'legacy', 'warnings' => array() );
+			$body = $trees['body'];
+			$allowed = $this->options->can_export_post( $post, 'markdown' );
+			$warnings = $allowed ? $body['warnings'] : array( 'not_exportable' );
+			if ( $allowed && $enhanced && $this->has_complex_table( $body['blocks'] ) ) {
+				$warnings[] = 'complex_table_html';
+			}
+			// A blank post may rely on a fallback provider. Its output cannot be inferred statically.
+			if ( $allowed && ! $body['blocks'] && ! isset( $body['markdown'] ) && ( trim( $override ) !== '' || trim( $post->post_content ) !== '' ) ) {
+				$warnings[] = 'empty_markdown';
+			}
+			return array(
+				'warnings'      => $warnings,
+				'dependencies'  => $allowed ? array_keys( $body['dependencies'] ) : array(),
+				'description'   => $description,
+				'overrideState' => Content::override_state( $post, $trees['source']['fingerprint'] ),
+			);
+		} );
+	}
+
+	private function has_complex_table( array $blocks ): bool {
+		foreach ( $blocks as $block ) {
+			$html = (string) ( $block['innerHTML'] ?? '' );
+			if ( stripos( $html, '<table' ) !== false && $this->has_table_span( $html ) ) {
+				return true;
+			}
+			if ( ! empty( $block['innerBlocks'] ) && $this->has_complex_table( $block['innerBlocks'] ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Supply the source post to render_block() and template tags without changing the main query. */
@@ -228,9 +291,10 @@ final class Exporter {
 	 * Build the JSON metadata block for a Markdown export.
 	 *
 	 * @param WP_Post $post Post object.
+	 * @param array|null $source Precomputed analysis of the original source.
 	 * @return array<string,mixed>
 	 */
-	private function markdown_metadata_for_post( WP_Post $post ): array {
+	private function markdown_metadata_for_post( WP_Post $post, ?array $source = null ): array {
 		$title = Markdown::plain_text_line( get_the_title( $post ) );
 		$url   = Markdown::url_destination( get_permalink( $post ), array( 'http', 'https' ), false );
 
@@ -240,7 +304,8 @@ final class Exporter {
 			'datePublished' => get_the_date( 'Y-m-d', $post ),
 			'dateModified'  => get_the_modified_date( 'Y-m-d', $post ),
 			'language'      => sanitize_text_field( (string) get_bloginfo( 'language' ) ),
-			'description'   => $this->options->llms_description_for_post( $post ),
+			'description'   => $this->options->get()['content_profile'] === 'enhanced'
+				? Content::description( $post, $this->options, $source )['text'] : $this->options->llms_description_for_post( $post ),
 			'author'        => $this->options->author_name_for_post( $post ),
 			'publisher'     => $this->options->publisher_name(),
 		);
@@ -278,37 +343,29 @@ final class Exporter {
 	 * @param string              $override_md Custom Markdown that should replace post content.
 	 * @param array<string,mixed> $meta Metadata for the JSON block.
 	 * @param string              $fallback_html Public HTML supplied for empty content.
+	 * @param array|null          $trees Analyzed source and effective body, shared with the cache lookup.
 	 *
 	 * @return string
 	 */
-	private function post_to_markdown( WP_Post $post, string $override_md = '', array $meta = array(), string $fallback_html = '' ): string {
+	private function post_to_markdown( WP_Post $post, string $override_md = '', array $meta = array(), string $fallback_html = '', ?array $trees = null ): string {
 		$this->enhanced = $this->options->get()['content_profile'] === 'enhanced';
 		$this->canonical = (string) get_permalink( $post );
-		$this->warnings = array();
-		$this->dependencies = array();
+		$trees = $trees ?? $this->source_trees( $post, $override_md );
+		$this->warnings = $trees['body']['warnings'];
 		$title = Markdown::plain_text_line( get_the_title( $post ) );
 		if ( empty( $meta ) ) {
-			$meta = $this->markdown_metadata_for_post( $post );
+			$meta = $this->markdown_metadata_for_post( $post, $trees['source'] );
 		}
 
 		$meta_json = wp_json_encode( $meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
 
-		$override_md = is_string( $override_md ) ? $override_md : '';
-		$override_md = trim( $override_md );
-
-		if ( $override_md !== '' ) {
-			// If override contains Gutenberg block markup, convert it; otherwise treat as Markdown body.
-			if ( strpos( $override_md, '<!-- wp:' ) !== false ) {
-				$blocks = $this->content_blocks( $override_md );
-				$body   = trim( $this->blocks_to_markdown( $blocks ) );
-			} else {
-				$body = $override_md;
-			}
+		if ( isset( $trees['body']['markdown'] ) ) {
+			$body = $trees['body']['markdown'];
 		} elseif ( $fallback_html !== '' ) {
 			$body = $this->html_block_to_md( $fallback_html );
 		} else {
-			$blocks = $this->content_blocks( (string) $post->post_content );
-			$body   = trim( $this->blocks_to_markdown( $blocks ) );
+			// Both profiles must render only the checked tree, including nested reusable sources.
+			$body = trim( $this->blocks_to_markdown( $trees['body']['blocks'] ) );
 		}
 		if ( trim( $body ) === '' ) {
 			$this->warnings[] = 'empty_markdown';
@@ -321,15 +378,6 @@ final class Exporter {
 		$out[] = $body;
 
 		return rtrim( Markdown::normalize_blocks( implode( "\n", $out ), $this->enhanced ) ) . "\n";
-	}
-
-	private function content_blocks( string $content ): array {
-		$blocks = parse_blocks( $content );
-		$expanded = Content::expand( $blocks, $this->warnings, $this->dependencies );
-		if ( $this->enhanced ) {
-			$blocks = $expanded;
-		}
-		return $blocks;
 	}
 
 	private function resolved_html_references( string $html ): string {
@@ -773,14 +821,8 @@ final class Exporter {
 	 */
 	private function block_html( array $block ): string {
 		if ( $this->enhanced ) {
-			// Analysis cannot execute dynamic blocks after their children were filtered.
+			// Enhanced conversion prefers the stored HTML of this block.
 			return (string) ( $block['innerHTML'] ?? '' );
-		}
-		$warnings = array();
-		$dependencies = array();
-		Content::expand( array( $block ), $warnings, $dependencies );
-		if ( in_array( 'unavailable_reusable_block', $warnings, true ) ) {
-			return '';
 		}
 		$html = '';
 		if ( function_exists( 'render_block' ) ) {
@@ -1741,6 +1783,10 @@ final class Exporter {
 		return rtrim( implode( "\n", $lines ) );
 	}
 
+	private function has_table_span( string $html ): bool {
+		return preg_match( '~\b(?:rowspan|colspan)\s*=\s*["\']?(?:[2-9]|[1-9][0-9]+)~i', $html ) === 1;
+	}
+
 	/**
 	 * Convert core/table block to a Markdown table.
 	 *
@@ -1765,7 +1811,7 @@ final class Exporter {
 		}
 
 		$table_html = $this->resolved_html_references( $m[0] );
-		if ( $this->enhanced && preg_match( '~\b(?:rowspan|colspan)\s*=\s*["\']?(?:[2-9]|[1-9][0-9]+)~i', $table_html ) ) {
+		if ( $this->enhanced && $this->has_table_span( $table_html ) ) {
 			$this->warnings[] = 'complex_table_html';
 			$result = wp_kses( $table_html, array(
 				'table' => array(), 'caption' => array(), 'thead' => array(), 'tbody' => array(), 'tfoot' => array(), 'tr' => array(),

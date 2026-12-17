@@ -140,6 +140,7 @@ require_once LLMF_DIR . 'inc/Options.php';
 require_once LLMF_DIR . 'inc/Markdown.php';
 require_once LLMF_DIR . 'inc/Response.php';
 require_once LLMF_DIR . 'inc/Content.php';
+require_once LLMF_DIR . 'inc/Lease.php';
 require_once LLMF_DIR . 'inc/Catalog.php';
 require_once LLMF_DIR . 'inc/Exporter.php';
 require_once LLMF_DIR . 'inc/Llms.php';

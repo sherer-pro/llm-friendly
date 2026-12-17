@@ -13,15 +13,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * llms.txt generation, caching, and output.
  */
 final class Llms {
-	/**
-	 * Regeneration lock transient key.
-	 */
+	public const PUBLICATION_KEY = 'llmf_root_publication';
+	public const LEASE_KEY = 'llmf_root_lease';
 	private const LOCK_KEY = 'llmf_llms_regen_lock';
-
-	/**
-	 * Pending scheduled regeneration transient key.
-	 */
-	private const PENDING_KEY = 'llmf_llms_regen_pending';
+	private const RETRY_KEY = 'llmf_llms_regen_retry';
 
 	/**
 	 * WP-Cron hook used to coalesce automatic regeneration.
@@ -210,116 +205,92 @@ final class Llms {
 	 * @return void
 	 */
 	private function clear_cache(): void {
-		$saved = get_option( Options::OPTION_KEY, array() );
-		if ( ! is_array( $saved ) ) {
-			$saved = array();
-		}
-
-		$saved['llms_cache']               = '';
-		$saved['llms_cache_ts']            = 0;
-		$saved['llms_cache_rev']           = 0;
-		$saved['llms_cache_hash']          = '';
-		$saved['llms_cache_settings_hash'] = '';
-
-		$this->options->update_cache( $saved );
+		delete_option( self::PUBLICATION_KEY );
 	}
 
-	/**
-	 * Schedule one near-future regeneration to coalesce rapid post changes.
-	 *
-	 * @return void
-	 */
-	private function schedule_regeneration(): void {
-		if ( get_transient( self::PENDING_KEY ) ) {
-			return;
-		}
-
-		set_transient( self::PENDING_KEY, 1, MINUTE_IN_SECONDS );
-
-		if ( function_exists( 'wp_next_scheduled' ) && function_exists( 'wp_schedule_single_event' ) ) {
-			if ( ! wp_next_scheduled( self::SCHEDULED_REGEN_HOOK ) ) {
-				$scheduled = wp_schedule_single_event( time() + 5, self::SCHEDULED_REGEN_HOOK );
-				if ( $scheduled ) {
-					return;
-				}
-
-				delete_transient( self::PENDING_KEY );
-				$this->regenerate( false );
-				return;
-			}
-
-			return;
-		}
-
-		delete_transient( self::PENDING_KEY );
-		$this->regenerate( false );
+	public static function locked(): bool {
+		// Respect an in-flight regeneration started by the previous plugin version.
+		return (bool) get_transient( self::LOCK_KEY ) || Lease::held( self::LEASE_KEY );
 	}
 
-	/**
-	 * Run a scheduled llms.txt regeneration.
-	 *
-	 * @return void
-	 */
+	/** WP-Cron already coalesces pending events for this hook. */
+	private function schedule_regeneration( int $delay = 5 ): void {
+		if ( wp_next_scheduled( self::SCHEDULED_REGEN_HOOK ) ) {
+			return;
+		}
+		if ( ! wp_schedule_single_event( time() + $delay, self::SCHEDULED_REGEN_HOOK ) && $delay === 5 ) {
+			$this->regenerate();
+		}
+	}
+
 	public function regenerate_from_schedule(): void {
-		delete_transient( self::PENDING_KEY );
-		$this->regenerate( false );
+		$opt = $this->options->get();
+		if ( empty( $opt['enabled_llms_txt'] ) || $opt['llms_regen_mode'] !== 'auto' || $this->regenerate() ) {
+			delete_transient( self::RETRY_KEY );
+			return;
+		}
+		$attempt = (int) get_transient( self::RETRY_KEY );
+		if ( $attempt < 3 ) {
+			set_transient( self::RETRY_KEY, $attempt + 1, 15 * MINUTE_IN_SECONDS );
+			$this->schedule_regeneration( 30 * ( 1 << $attempt ) );
+		} else {
+			delete_transient( self::RETRY_KEY );
+		}
 	}
 
-	/**
-	 * Force regeneration of cached llms.txt.
-	 *
-	 * @return bool Whether the rebuilt cache was saved.
-	 */
+	/** Manual requests and cache misses may rebuild in either regeneration mode. */
 	public function regenerate( bool $force = false ): bool {
-		// Manual regeneration must work regardless of the selected regeneration mode.
-		// The mode controls only automatic regeneration on publish/update.
 		if ( get_transient( self::LOCK_KEY ) ) {
 			return false;
 		}
-		set_transient( self::LOCK_KEY, 1, 10 );
+		$lease = Lease::acquire( self::LEASE_KEY, 120 );
+		if ( ! $lease ) {
+			return false;
+		}
 
 		try {
 			$generation = ( new Catalog( $this->options, false ) )->generation();
-			$settings_hash = $this->settings_hash_from_options( $this->options->get() );
-			$content = Content::anonymous( function () { return $this->build_llms_txt(); } );
-			// An edit may revoke publication while this worker is building an old snapshot.
-			// Bypass the request-local option cache when comparing with another worker.
-			if ( function_exists( 'wp_cache_delete' ) ) {
-				wp_cache_delete( 'llmf_catalog_generation', 'options' );
-				wp_cache_delete( Options::OPTION_KEY, 'options' );
-				wp_cache_delete( 'alloptions', 'options' );
-			}
-			if ( $generation !== ( new Catalog( $this->options, false ) )->generation() || $settings_hash !== $this->settings_hash_from_options( $this->options->get() ) ) {
+			$snapshot = $this->options->snapshot();
+			$settings_hash = $this->settings_hash_from_options( $snapshot->get() );
+			$builder = new self( $snapshot, false );
+			$content = Content::anonymous( function () use ( $builder ) { return $builder->build_llms_txt(); } );
+
+			// Compare with a fresh view of changes by other workers before publication.
+			Options::refresh_worker_cache( array( 'llmf_catalog_generation', Options::OPTION_KEY, self::PUBLICATION_KEY ) );
+			$previous = get_option( self::PUBLICATION_KEY, array() );
+			$publication = array(
+				'content'       => $content,
+				'timestamp'     => time(),
+				'revision'      => 1 + (int) ( $previous['revision'] ?? 0 ),
+				'settings_hash' => $settings_hash,
+				'ids'           => $builder->root_ids,
+				'dependencies'  => $builder->root_dependencies,
+			);
+			$publication['digest'] = self::digest( $publication );
+			if ( $generation !== ( new Catalog( $this->options, false ) )->generation()
+				|| $settings_hash !== $this->settings_hash_from_options( $this->options->get() )
+				|| ! $lease->owned() ) {
 				return false;
 			}
-
-			// Update ONLY cache fields to avoid overwriting settings in concurrent requests.
-			$saved = get_option( Options::OPTION_KEY, array() );
-			if ( ! is_array( $saved ) ) {
-				$saved = array();
+			if ( ! $this->options->update_cache( $publication, $lease, $generation ) ) {
+				return false;
 			}
-
-			$prev_ts = isset( $saved['llms_cache_ts'] ) ? (int) $saved['llms_cache_ts'] : 0;
-			$now     = time();
-			$ts      = ( $now <= $prev_ts ) ? ( $prev_ts + 1 ) : $now;
-			$rev     = isset( $saved['llms_cache_rev'] ) ? (int) $saved['llms_cache_rev'] : 0;
-			$rev ++;
-
-			$saved['llms_cache']     = (string) $content;
-			$saved['llms_cache_ts']  = $ts;
-			$saved['llms_cache_rev'] = $rev;
-
-			$settings = $this->options->get();
-
-			$saved['llms_cache_hash']          = sha1( (string) $content );
-			$saved['llms_cache_settings_hash'] = $this->settings_hash_from_options( $settings );
-			update_option( 'llmf_root_ids', $this->root_ids, false );
-			update_option( 'llmf_root_dependencies', $this->root_dependencies, false );
-
-			return $this->options->update_cache( $saved );
+			// A scan may have finished while the root was missing or still in manual mode.
+			if ( $snapshot->get()['llms_index_mode'] === 'structured'
+				&& ( ( $previous['content'] ?? '' ) !== $content || ( $previous['digest'] ?? '' ) !== self::digest( $previous ) )
+				&& ! wp_next_scheduled( 'llmf_catalog_scan' ) ) {
+				wp_schedule_single_event( time() + 10, 'llmf_catalog_scan' );
+			}
+			return true;
 		} finally {
-			delete_transient( self::LOCK_KEY );
+			$lease->release();
 		}
+	}
+
+	/** A missing or mismatched visibility manifest invalidates the entire document. */
+	private static function digest( array $publication ): string {
+		unset( $publication['digest'] );
+		return hash( 'sha256', serialize( $publication ) );
 	}
 
 	/**
@@ -353,23 +324,44 @@ final class Llms {
 
 	/** Full read-only output for analysis; unlike preview(), it is never truncated. */
 	public function generated_content(): string {
-		return empty( $this->options->get()['enabled_llms_txt'] ) ? '' : Content::anonymous( function () { return $this->build_llms_txt(); } );
+		$builder = new self( $this->options->snapshot(), false );
+		return empty( $builder->options->get()['enabled_llms_txt'] ) ? '' : Content::anonymous( function () use ( $builder ) { return $builder->build_llms_txt(); } );
 	}
 
-	private function cached_root_is_public(): bool {
-		return Content::anonymous( function () {
-			$catalog = new Catalog( $this->options, false );
-			$ids = (array) get_option( 'llmf_root_ids', array() );
-			$dependencies = (array) get_option( 'llmf_root_dependencies', array() );
-			// Avoid one SQL query per root item when no persistent object cache is installed.
+	/** Read-only view shared by HTTP, the overview and coverage. */
+	private function current_publication( array $opt ): ?array {
+		$publication = get_option( self::PUBLICATION_KEY, null );
+		if ( empty( $opt['enabled_llms_txt'] ) || ! is_array( $publication )
+			|| empty( $publication['content'] ) || ! is_string( $publication['content'] )
+			|| ! isset( $publication['timestamp'], $publication['revision'], $publication['ids'], $publication['dependencies'] )
+			|| ! is_array( $publication['ids'] ) || ! is_array( $publication['dependencies'] )
+			|| ( $publication['settings_hash'] ?? null ) !== $this->settings_hash_from_options( $opt )
+			|| ( $publication['digest'] ?? null ) !== self::digest( $publication )
+			|| ! $this->cached_root_is_public( $publication, new Options( $opt ) ) ) {
+			return null;
+		}
+		return $publication;
+	}
+
+	public function published_content(): string {
+		$publication = $this->current_publication( $this->options->get() );
+		return $publication ? rtrim( Markdown::normalize_blocks( $publication['content'] ) ) . "\n" : '';
+	}
+
+	private function cached_root_is_public( array $publication, Options $options ): bool {
+		return Content::anonymous( function () use ( $publication, $options ) {
+			$catalog = new Catalog( $options, false );
+			$ids = $publication['ids'];
+			$dependencies = $publication['dependencies'];
 			if ( function_exists( '_prime_post_caches' ) ) {
 				foreach ( array_chunk( array_unique( array_merge( array_keys( $ids ), $dependencies ) ), Catalog::BATCH_SIZE ) as $batch ) {
 					_prime_post_caches( $batch, false, false );
 				}
 			}
-			foreach ( $ids as $id => $kind ) {
+			foreach ( $ids as $id => $entry ) {
 				$post = get_post( $id );
-				if ( ! $post || ( $kind === 'selected' ? ! $catalog->eligible( $post ) : ! $this->options->can_export_post( $post, 'llms' ) ) ) {
+				if ( ! $post || ( $entry['kind'] === 'selected' ? ! $catalog->eligible( $post ) : ! $options->can_export_post( $post, 'llms' ) )
+					|| $entry['markdown'] !== ( $options->index_markdown_url( $post ) !== '' ) ) {
 					return false;
 				}
 			}
@@ -382,72 +374,54 @@ final class Llms {
 		} );
 	}
 
-	private function track_root_post( WP_Post $post, string $kind ): void {
-		$this->root_ids[ $post->ID ] = $kind;
-		if ( $this->options->get()['content_profile'] === 'enhanced' ) {
-			$warnings = array();
-			$dependencies = array();
-			Content::expand( parse_blocks( $post->post_content ), $warnings, $dependencies );
-			foreach ( array_keys( $dependencies ) as $id ) {
-				if ( Content::public_reusable( get_post( $id ) ) ) {
-					$this->root_dependencies[ $id ] = (int) $id;
-				}
+	/** Collect dependencies once, alongside the exact description used in the map. */
+	private function root_description( WP_Post $post ): string {
+		if ( $this->options->get()['content_profile'] !== 'enhanced' ) {
+			return $this->options->llms_description_for_post( $post );
+		}
+		$analysis = Content::analyze_source( $post->post_content );
+		foreach ( array_keys( $analysis['dependencies'] ) as $id ) {
+			if ( Content::public_reusable( get_post( $id ) ) ) {
+				$this->root_dependencies[ $id ] = (int) $id;
 			}
 		}
+		return Content::description( $post, $this->options, $analysis )['text'];
 	}
 
+	private function track_root_post( WP_Post $post, string $kind, bool $markdown ): void {
+		$this->root_ids[ $post->ID ] = array( 'kind' => $kind, 'markdown' => $markdown );
+	}
 
-	/**
-	 * Output llms.txt (cached when possible).
-	 *
-	 * @return void
-	 */
+	/** Never fall back to a rejected snapshot, even if a purge or a write fails. */
+	private function publication_for_output(): ?array {
+		$publication = $this->current_publication( $this->options->get() );
+		if ( $publication ) {
+			return $publication;
+		}
+		if ( ! $this->regenerate() ) {
+			return null;
+		}
+		return $this->current_publication( $this->options->get() );
+	}
+
 	public function output(): void {
 		$opt = $this->options->get();
-		if ( ! empty( $opt['llms_cache'] ) ) {
-			$safe = $this->cached_root_is_public();
-			if ( ! $safe ) {
-				$this->clear_cache();
-				$opt = $this->options->get();
-			}
-		}
-
 		if ( empty( $opt['enabled_llms_txt'] ) ) {
 			status_header( 404 );
 			echo esc_html__( 'Not Found', 'llm-friendly' );
 			exit;
 		}
 
-		$content               = isset( $opt['llms_cache'] ) ? (string) $opt['llms_cache'] : '';
-		$ts                    = isset( $opt['llms_cache_ts'] ) ? (int) $opt['llms_cache_ts'] : 0;
-		$current_settings_hash = $this->settings_hash_from_options( $opt );
-		$stored_settings_hash  = isset( $opt['llms_cache_settings_hash'] ) ? (string) $opt['llms_cache_settings_hash'] : '';
-
-		if ( trim( $content ) === '' || $stored_settings_hash === '' || ! hash_equals( $stored_settings_hash, $current_settings_hash ) ) {
-			if ( get_transient( self::LOCK_KEY ) ) {
-				Response::send_service_unavailable( 10 );
-			}
-
-			$this->regenerate( false );
-			$opt                   = $this->options->get();
-			$content               = isset( $opt['llms_cache'] ) ? (string) $opt['llms_cache'] : '';
-			$ts                    = isset( $opt['llms_cache_ts'] ) ? (int) $opt['llms_cache_ts'] : 0;
-			$current_settings_hash = $this->settings_hash_from_options( $opt );
-			$stored_settings_hash  = isset( $opt['llms_cache_settings_hash'] ) ? (string) $opt['llms_cache_settings_hash'] : '';
-
-			if ( trim( $content ) === '' || $stored_settings_hash === '' || ! hash_equals( $stored_settings_hash, $current_settings_hash ) ) {
-				Response::send_service_unavailable( 10 );
-			}
+		$publication = $this->publication_for_output();
+		if ( ! $publication ) {
+			Response::send_service_unavailable( 10 );
 		}
-
-		$rev_etag_part = isset( $opt['llms_cache_rev'] ) ? (int) $opt['llms_cache_rev'] : 0;
-
-		// Normalize Markdown for output and compute ETag from the actual response body.
-		$md            = rtrim( Markdown::normalize_blocks( $content ) ) . "\n";
-		$etag          = '"' . sha1( $md . '|' . $ts . '|' . $rev_etag_part ) . '"';
-		$rev           = isset( $opt['llms_cache_rev'] ) ? (int) $opt['llms_cache_rev'] : 0;
-		$hash          = isset( $opt['llms_cache_hash'] ) ? (string) $opt['llms_cache_hash'] : '';
-		$settings_hash = isset( $opt['llms_cache_settings_hash'] ) ? (string) $opt['llms_cache_settings_hash'] : '';
+		$ts = $publication['timestamp'];
+		$rev = $publication['revision'];
+		$md = rtrim( Markdown::normalize_blocks( $publication['content'] ) ) . "\n";
+		$etag = '"' . sha1( $md . '|' . $ts . '|' . $rev ) . '"';
+		$hash = sha1( $publication['content'] );
+		$settings_hash = $publication['settings_hash'];
 
 		$headers = array(
 			'Content-Type: text/markdown; charset=UTF-8',
@@ -476,7 +450,8 @@ final class Llms {
 		Response::send_conditional_headers(
 			$headers,
 			$etag,
-			$ts > 0 ? $ts : time()
+			$ts > 0 ? $ts : time(),
+			false
 		);
 		if ( Response::request_method() !== 'HEAD' ) {
 			echo $md; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- text/markdown body is sanitized while being built.
@@ -490,24 +465,14 @@ final class Llms {
 	 * @param array<string,mixed> $opt Current options.
 	 * @return string Cache status.
 	 */
-	private function cache_status_from_options( array $opt ): string {
+	public function cache_status_from_options( array $opt ): string {
 		if ( empty( $opt['enabled_llms_txt'] ) ) {
 			return 'disabled';
 		}
-
-		$content = isset( $opt['llms_cache'] ) ? trim( (string) $opt['llms_cache'] ) : '';
-		$hash    = isset( $opt['llms_cache_settings_hash'] ) ? (string) $opt['llms_cache_settings_hash'] : '';
-
-		if ( $content === '' || $hash === '' ) {
+		if ( ! get_option( self::PUBLICATION_KEY, null ) ) {
 			return 'not_cached';
 		}
-
-		$current = $this->settings_hash_from_options( $opt );
-		if ( ! hash_equals( $hash, $current ) ) {
-			return 'needs_regeneration';
-		}
-
-		return 'cached';
+		return $this->current_publication( $opt ) ? 'cached' : 'needs_regeneration';
 	}
 
 	/**
@@ -520,7 +485,7 @@ final class Llms {
 		$this->root_dependencies = array();
 		$opt = $this->options->get();
 		if ( $opt['llms_index_mode'] === 'structured' ) {
-			return Content::anonymous( function () { return $this->build_structured(); } );
+			return $this->build_structured();
 		}
 
 		$title = Markdown::plain_text_line( $this->options->site_title() );
@@ -533,7 +498,6 @@ final class Llms {
 		$home         = Markdown::url_destination( home_url( '/' ), array( 'http', 'https' ), false );
 		$rss          = Markdown::url_destination( get_feed_link(), array( 'http', 'https' ), false );
 		$sitemap      = Markdown::url_destination( $this->options->sitemap_absolute_url(), array( 'http', 'https' ), false );
-		$md_enabled   = ! empty( $opt['enabled_markdown'] );
 		$show_excerpt = ! empty( $opt['llms_show_excerpt'] );
 
 		$limit = isset( $opt['llms_recent_limit'] ) ? (int) $opt['llms_recent_limit'] : 30;
@@ -565,7 +529,7 @@ final class Llms {
 			)
 		);
 
-		$essential_links = $this->get_essential_links( $md_enabled );
+		$essential_links = $this->get_essential_links();
 		if ( ! empty( $essential_links ) ) {
 			$blocks[] = '## ' . __( 'Essential', 'llm-friendly' );
 			$blocks[] = implode( "\n", $essential_links );
@@ -595,26 +559,21 @@ final class Llms {
 				$excerpt    = isset( $item['excerpt'] ) ? (string) $item['excerpt'] : '';
 				$item_url   = '';
 
-				if ( $md_enabled ) {
-					$md_url       = Markdown::url_destination( $md_url, array( 'http', 'https' ), false );
+				if ( $md_url !== '' ) {
 					$notes        = sprintf(
 					/* translators: 1: modified date, 2: canonical url */
 						__( 'Updated %1$s. Canonical URL: %2$s', 'llm-friendly' ),
 						$modified,
 						$canonical
 					);
-					if ( $md_url !== '' ) {
-						$item_url = $md_url;
-					}
+					$item_url = $md_url;
 				} else {
 					$notes        = sprintf(
 					/* translators: 1: modified date */
 						__( 'Updated %1$s.', 'llm-friendly' ),
 						$modified
 					);
-					if ( $canonical !== '' ) {
-						$item_url = $canonical;
-					}
+					$item_url = $canonical;
 				}
 
 				if ( empty( $item_url ) ) {
@@ -651,8 +610,6 @@ final class Llms {
 	private function build_structured(): string {
 		$opt = $this->options->get();
 		$catalog = new Catalog( $this->options, false );
-		$this->root_ids = array();
-		$this->root_dependencies = array();
 		$blocks = array( '# ' . Markdown::plain_text_line( $this->options->site_title() ), '> ' . Markdown::plain_text_line( $this->options->site_description() ?: __( 'LLM-friendly index of this website.', 'llm-friendly' ) ) );
 		if ( trim( $opt['llms_custom_markdown'] ) !== '' ) {
 			$blocks[] = $opt['llms_custom_markdown'];
@@ -677,28 +634,22 @@ final class Llms {
 		$blocks[] = implode( "\n", $dedup( $main ) );
 		// Reserve the three automatically generated site pages in legacy Essential.
 		$budget = 50 - count( $main ) - 3;
-		$essential = $this->get_essential_links( ! empty( $opt['enabled_markdown'] ) );
+		$essential = $this->get_essential_links();
 		foreach ( $essential as $line ) {
 			if ( preg_match( '/\]\(([^)]+)\)/', $line, $match ) ) {
 				$seen[ $match[1] ] = true;
-			}
-		}
-		foreach ( array( 'page_on_front', 'page_for_posts', 'wp_page_for_privacy_policy' ) as $key ) {
-			$id = (int) get_option( $key, 0 );
-			$page = $id ? get_post( $id ) : null;
-			if ( $page && $this->options->can_export_post( $page, 'llms' ) ) {
-				$this->track_root_post( $page, 'site_page' );
 			}
 		}
 		$essential = array_merge( $essential, $dedup( array( Catalog::link( __( 'Pinned content', 'llm-friendly' ), $catalog->url( 'essential' ) ) ) ) );
 		$budget --;
 		$pins = array_slice( $catalog->pinned(), 0, 10 );
 		foreach ( $pins as $post ) {
-			$line = $catalog->line( $post );
+			$url = $this->options->index_url( $post, $markdown );
+			$line = $catalog->line( $post, $url, $this->root_description( $post ) );
 			$new = $dedup( array( $line ) );
 			if ( ! empty( $new ) ) {
 				$essential = array_merge( $essential, $new );
-				$this->track_root_post( $post, 'selected' );
+				$this->track_root_post( $post, 'selected', $markdown );
 				$budget --;
 			}
 		}
@@ -720,11 +671,12 @@ final class Llms {
 				if ( $budget <= 0 ) {
 					break;
 				}
-				$line = $catalog->line( $post );
+				$url = $this->options->index_url( $post, $markdown );
+				$line = $catalog->line( $post, $url, $this->root_description( $post ) );
 				$new = $dedup( array( $line ) );
 				if ( ! empty( $new ) ) {
 					$lines[] = $line;
-					$this->track_root_post( $post, 'selected' );
+					$this->track_root_post( $post, 'selected', $markdown );
 					$budget --;
 				}
 			}
@@ -748,63 +700,48 @@ final class Llms {
 			return array();
 		}
 
-		$excluded_ids = $this->options->excluded_post_ids( (string) $post_type );
-
-		// Target number of items based on the requested limit.
-		$max_items = max( 0, (int) $limit );
-		if ( $max_items === 0 ) {
-			return array();
-		}
-
-		// Account for excluded posts up front to avoid using post__not_in (expensive) and still fill the list.
-		$requested_posts = $max_items;
-		if ( ! empty( $excluded_ids ) ) {
-			$requested_posts += count( $excluded_ids );
-		}
-		$requested_posts = max( 1, $requested_posts );
-
-		$query_args = array(
-			'post_type'              => $post_type,
-			'post_status'            => 'publish',
-			'posts_per_page'         => $requested_posts,
-			'orderby'                => 'date',
-			'order'                  => 'DESC',
-			'no_found_rows'          => true,
-			'ignore_sticky_posts'    => true,
-			'update_post_meta_cache' => false,
-			'update_post_term_cache' => false,
-		);
-
-		$q = new WP_Query( $query_args );
-
+		$limit = min( 200, max( 0, (int) $limit ) );
 		$items = array();
-
-		foreach ( (array) $q->posts as $p ) {
-			if ( ! ( $p instanceof WP_Post ) ) {
-				continue;
+		$show_excerpt = ! empty( $this->options->get()['llms_show_excerpt'] );
+		// Keep the legacy candidate window, but never load thousands of posts at once.
+		$window = $limit + count( $this->options->excluded_post_ids( $post_type ) );
+		for ( $offset = 0; $offset < $window && count( $items ) < $limit; $offset += $size ) {
+			$size = min( Catalog::BATCH_SIZE, $window - $offset );
+			$query = new WP_Query( array(
+				'post_type'              => $post_type,
+				'post_status'            => 'publish',
+				'posts_per_page'         => $size,
+				'offset'                 => $offset,
+				'orderby'                => array( 'date' => 'DESC', 'ID' => 'DESC' ),
+				'no_found_rows'          => true,
+				'ignore_sticky_posts'    => true,
+				'update_post_meta_cache' => $show_excerpt,
+				'update_post_term_cache' => false,
+			) );
+			foreach ( $query->posts as $post ) {
+				if ( ! ( $post instanceof WP_Post ) || ! $this->options->can_export_post( $post, 'llms' ) ) {
+					continue;
+				}
+				$url = $this->options->index_url( $post, $markdown );
+				if ( $url === '' ) {
+					continue;
+				}
+				$items[] = array(
+					'title'     => Markdown::plain_text_line( get_the_title( $post ) ),
+					'md_url'    => $markdown ? $url : '',
+					'canonical' => $markdown ? Markdown::url_destination( get_permalink( $post ), array( 'http', 'https' ), false ) : $url,
+					'modified'  => Markdown::plain_text_line( get_the_modified_date( 'Y-m-d', $post ) ),
+					'excerpt'   => $show_excerpt ? Markdown::plain_text_line( $this->root_description( $post ) ) : '',
+				);
+				$this->track_root_post( $post, 'selected', $markdown );
+				if ( count( $items ) >= $limit ) {
+					break;
+				}
 			}
-			// Skip excluded posts in PHP to avoid expensive post__not_in in WP_Query.
-			if ( in_array( (int) $p->ID, (array) $excluded_ids, true ) ) {
-				continue;
-			}
-			if ( ! $this->options->can_export_post( $p, 'llms' ) ) {
-				continue;
-			}
-
-			$items[] = array(
-				'title'     => Markdown::plain_text_line( get_the_title( $p ) ),
-				'md_url'    => (string) $this->options->markdown_url_for_post( $p ),
-				'canonical' => Markdown::url_destination( get_permalink( $p ), array( 'http', 'https' ), false ),
-				'modified'  => Markdown::plain_text_line( get_the_modified_date( 'Y-m-d', $p ) ),
-				'excerpt'   => Markdown::plain_text_line( $this->options->llms_description_for_post( $p ) ),
-			);
-			$this->track_root_post( $p, 'selected' );
-
-			if ( count( $items ) >= $max_items ) {
+			if ( count( $query->posts ) < $size ) {
 				break;
 			}
 		}
-
 		return $items;
 	}
 
@@ -827,10 +764,9 @@ final class Llms {
 	/**
 	 * Build a curated list of important site resources for llms.txt.
 	 *
-	 * @param bool $md_enabled Whether Markdown endpoints are enabled.
 	 * @return array<int,string> Markdown list items.
 	 */
-	private function get_essential_links( bool $md_enabled ): array {
+	private function get_essential_links(): array {
 		$items = array();
 		$seen  = array();
 		$opt   = $this->options->get();
@@ -852,30 +788,25 @@ final class Llms {
 			}
 
 			$seen[ $post_id ] = true;
-			$this->track_root_post( $post, 'site_page' );
 			$title            = Markdown::plain_text_line( get_the_title( $post ) );
 			if ( $title === '' ) {
 				$title = Markdown::plain_text_line( $label );
 			}
 
 			$canonical = Markdown::url_destination( get_permalink( $post ), array( 'http', 'https' ), false );
-			$url       = $canonical;
-			$notes     = Markdown::plain_text_line( $label );
-
-			if ( $md_enabled && $this->options->is_selected_post_type( (string) $post->post_type, $opt ) ) {
-				$md_url = Markdown::url_destination( $this->options->markdown_url_for_post( $post ), array( 'http', 'https' ), false );
-				if ( $md_url !== '' ) {
-					$url   = $md_url;
-					$notes = sprintf(
+			$url = $this->options->index_url( $post, $markdown );
+			$notes = Markdown::plain_text_line( $label );
+			if ( $markdown ) {
+				$notes = sprintf(
 					/* translators: 1: label for the special page, 2: canonical URL */
-						__( '%1$s. Canonical URL: %2$s', 'llm-friendly' ),
-						$label,
-						$canonical
-					);
-				}
+					__( '%1$s. Canonical URL: %2$s', 'llm-friendly' ),
+					$label,
+					$canonical
+				);
 			}
 
 			if ( $url !== '' ) {
+				$this->track_root_post( $post, 'site_page', $markdown );
 				$items[] = array(
 					'title' => $title,
 					'url'   => $url,
