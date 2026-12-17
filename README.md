@@ -46,9 +46,11 @@ If requirements are not met, the plugin shows an admin warning and does not run.
 
 ## Development
 
+- Run `composer validate --strict` to validate the manifest.
 - Run `composer run lint` to syntax-check the plugin PHP files.
 - Run `composer run test` to execute lightweight regression tests for Markdown conversion, `llms.txt` format, headers, and sanitization.
-- See `TESTING.md` for WordPress integration scenarios.
+- Run `node --check assets/llmf-admin.js` and `node tests/admin-save.js` to check the settings form. No package installation is needed.
+- See [TESTING.md](TESTING.md) for WordPress integration and performance checks and [REMEDIATION-PLAN.md](REMEDIATION-PLAN.md) for the implementation review.
 
 ## Usage
 
@@ -99,7 +101,15 @@ Manual Markdown remains authoritative. Saving a changed override or checking **I
 
 **Diagnostics and coverage** requires an administrator capability and a valid nonce. Availability checks use saved settings and at most six anonymous same-origin GET/HEAD requests constructed by the plugin: five seconds and 256 KiB per request, with TLS verification and no redirects, cookies or supplied credentials. A blocked local environment is reported as Unable to check, not as an available endpoint. Coverage distinguishes exportable content from content absent from the short map and reports description sources, conversion warnings, override review states and progress. It scans only published, password-free candidates of selected types; it is not an inventory of private or draft content. Technical details are available separately.
 
-Settings remain in `llmf_options`. Internal root publication IDs/dependencies, catalog generation and scan progress use separate non-autoloaded options; there are no custom tables or destructive migrations. Privacy revocations apply synchronously in auto and manual modes. Manual regeneration controls the root file; detailed catalog pages and Markdown remain current independently.
+Coverage counts links in the last valid published map. Before the first publication that count is zero. A changed map restarts the count. The scan inspects source blocks without rendering dynamic blocks. Use the individual preview to inspect rendered Markdown. When a manual Gutenberg override references reusable blocks, the exported body follows their current visibility and contents. The editor's review status still follows the original source.
+
+### Publication and cache behavior
+
+Settings remain in `llmf_options`. The plugin stores the root document, revision, settings hash, post IDs and reusable dependencies together in the non-autoloaded `llmf_root_publication` option. On upgrade the first request can rebuild the map. The next settings save drops the obsolete embedded cache fields. No database migration command is required.
+
+In both modes, the plugin rechecks public access before serving a cached map. If Markdown is unavailable for an otherwise eligible item, the index uses its public HTML permalink when possible. A withdrawn or inconsistent document cannot be served. If a valid replacement cannot be published, clients receive HTTP 503 with `Retry-After`. An ETag can validate a cached response. A date alone cannot establish that the map is unchanged within the same second.
+
+Manual regeneration controls routine changes to the root file. Detailed indexes and Markdown update independently. Automatic jobs recheck the selected mode and can retry a failed rebuild after 30, 60 and 120 seconds, subject to WP-Cron execution.
 
 ### Existing controls
 
@@ -122,6 +132,7 @@ Settings remain in `llmf_options`. Internal root publication IDs/dependencies, c
 - Use the "Markdown override (LLM Friendly)" editor metabox to replace the generated Markdown with your own content or block markup; in Gutenberg it appears with the editor's additional panels/metaboxes.
 - Use the "llms.txt description (overrides excerpt)" field in the same metabox to provide a one-line AI-facing summary for both `llms.txt` and Markdown metadata.
 - Use "Excluded items" in Settings -> LLM Friendly -> llms.txt to search by title and exclude specific entries from both `llms.txt` and Markdown exports.
+- Keep at least one post type selected when saving or comparing settings. Use the export switches to disable output. An excluded post that temporarily becomes unavailable stays checked without its title until you remove it.
 - Use "Author override" in Settings -> LLM Friendly -> Site meta overrides when Markdown metadata should attribute posts to a company or publication rather than individual WordPress authors.
 - Use a site-relative or same-site absolute sitemap URL. External sitemap URLs are rejected by default unless a site owner opts in with the `llmf_allow_external_sitemap_url` filter.
 - To change the base path for exports (default `llm`), update "Base path" and re-save Permalinks if your server uses custom rewrites.

@@ -1,5 +1,27 @@
 # Testing
 
+## Implementation quality checks
+
+The GitHub Actions workflow in `.github/workflows/quality.yml` runs the following checks on pushes and pull requests. The PHP matrix covers 7.4 and 8.4 with DOM and mbstring. The browser-independent JavaScript test uses Node 22 in CI. No application secrets, package installation or database are needed.
+
+```bash
+composer validate --strict
+composer run lint
+composer run test
+node --check assets/llmf-admin.js
+node tests/admin-save.js
+```
+
+The PHP runner includes four additional suites. `export-quality.php` exercises override dependencies, nested blocks and canonical URLs. `publication-quality.php` injects lost ownership, a changed generation and failed option writes. `catalog-quality.php` exercises cached candidates, interrupted scans and partial topic updates. `settings-quality.php` checks exclusions, save failures, preview, status and REST limits. The JavaScript test delays a save response, edits the form and checks that the later edit survives a failure and retry.
+
+Run `php tests/benchmark.php` separately to compare a fresh page with cached candidate IDs. It uses 201 synthetic posts, 100 candidates per page, 17 samples per case and exclusion IDs outside that page. It checks document equality and cursor progression. A settings read counts a call to `get_option('llmf_options')`, which may hit an object cache. Timings are descriptive and have no pass threshold. For database measurements, the isolated SQL runner below reports medians of seven samples for the second page with 0, 500 and 5,000 exclusions. The last case exercises the supported upper bound, above the default of 500.
+
+All three WordPress runners share `tests/wordpress-bootstrap.php`. They require CLI, explicit write opt-in, a local home/site/admin host and the exact active plugin entrypoint from the checkout being tested. Run one at a time on a disposable installation. The SQL runner also requires loopback and an isolated `llmf_` table prefix. Avoid an external object cache for request-local measurements.
+
+For publication acceptance, warm both modes, withdraw a post and repeat the request with its old validator. A date-only request must return a fresh body and the current ETag must allow a bodyless 304. After restoring an autoloaded publication, verify that regeneration removes it from `alloptions` and exposes the new revision in the same request. While a worker is preparing to publish, attempt a second regeneration. It must fail while the first lease is valid. After a controlled takeover, resume the old write and check that only the new revision is visible. Perform takeover tests only on disposable data.
+
+For browser acceptance, delay the save request, change the base path again, then release the response. The second edit must remain visible and unsaved. Reload to verify the first normalized path. Save the second value and verify it after reload. Clear all post types and verify an error with the previous settings still intact.
+
 ## Local Syntax Check
 
 Run:
@@ -34,7 +56,7 @@ Verify in a local WordPress 6.0+ install with PHP 7.4+:
 - Sitemap validation: verify site-relative and same-site absolute sitemap URLs are saved, external URLs fall back to `/sitemap.xml`, and `llmf_allow_external_sitemap_url` can explicitly allow them.
 - Markdown sanitization: as a user without `unfiltered_html`, save `<script>`/unsafe HTML in `llms_custom_markdown` and `_llmf_md_content_override`; confirm unsafe markup is removed and length caps apply without collapsing Markdown line breaks.
 - Per-post descriptions: save `_llmf_llms_description` through the editor metabox, verify the 500-character default cap, and confirm it appears on the same linked line in `llms.txt` and in the plugin-defined Markdown export JSON metadata.
-- Exclusion validation: submit forged IDs for another post type, draft/private/password-protected posts, duplicate IDs, and more than 500 IDs; confirm only valid exportable published posts remain.
+- Exclusion validation: reject new IDs for another type, non-public posts and duplicates. Check the default limit of 500. Temporarily hide an already excluded post, save the full form, republish and verify the exclusion is still effective. Repeat after explicitly removing that exclusion.
 - REST/editor permissions: a user can save `_llmf_md_content_override` and `_llmf_llms_description` only for posts they can edit.
 - Public REST reads: overrides and descriptions are absent from normal and `_fields=meta` responses, including password-protected/excluded posts and disabled Markdown exports. Authenticated `context=edit` reads and writes remain available to permitted editors.
 - Markdown override preservation: multiline Markdown, fenced code blocks, blank lines, headings, lists, and escaped Markdown characters survive Classic Editor and Gutenberg metabox saves.
@@ -54,7 +76,7 @@ Verify in a local WordPress 6.0+ install with PHP 7.4+:
 - URL safety: unsafe link/image protocols are omitted, while URLs with spaces or parentheses remain valid Markdown destinations.
 - Markdown conversion: verify buttons, file/download blocks, embeds, details blocks, group/columns/media-text containers, nested lists, and code containing backticks preserve useful text and URLs.
 - AJAX exclusions: verify missing/invalid nonce, insufficient capability, invalid post type, duplicate/excluded results, and one-character multibyte searches return the expected errors or filtered results. Check that a newly checked exportable post type can be searched before saving the settings form.
-- Cache behavior: manual regeneration, auto regeneration on publish/update, description meta changes, Yoast description meta changes, trash/delete/untrash/status changes, stale cache serving, and no-cache `503` during an active regeneration lock. Confirm Markdown transient keys change when metadata changes.
+- Cache behavior: test manual and automatic regeneration, metadata changes, trash/delete/untrash and status changes. A previously valid map can serve during a routine update only while visibility and settings remain valid. Expect `503` when replacement is blocked and no valid map remains. Confirm Markdown transient keys change when metadata changes.
 - Privacy invalidation: warm llms.txt, then make a listed post private, draft, password-protected, trashed, or deleted. Verify immediate removal and rejection of the old ETag in both auto/manual modes, including real admin requests with Settings API sanitization registered.
 - Administrative regeneration: verify a valid administrator nonce rebuilds cache/revision without changing user settings. An active lock returns a retryable `503` instead of a success redirect. Reject forged cache fields in settings input.
 - Credential-bearing URLs: reject userinfo in sitemap URLs, including with the external sitemap opt-in filter enabled, and omit userinfo URLs from Markdown links/images and Essential links.
