@@ -5,9 +5,9 @@ LLM Friendly is a WordPress plugin that exposes:
 - `/llms.txt` -- an LLM-friendly index of your site
 - Markdown exports for selected post types under `/{base}/{post_type}/{path}.md`
 
-Current version: **0.4.3**
+Current version: **0.4.4**
 
-Version 0.4.3 scopes the Markdown cache to the active theme and plugins so their dynamic block output stays in sync with the current site.
+Version 0.4.4 refreshes Markdown when shared blocks change, protects the published map during concurrent updates and speeds up catalogs with large exclusion lists.
 
 The goal is to make your site easier to navigate and consume for LLMs, indexing bots, and power users who prefer plain text.
 
@@ -50,7 +50,7 @@ If requirements are not met, the plugin shows an admin warning and does not run.
 - Run `composer run lint` to syntax-check the plugin PHP files.
 - Run `composer run test` to execute lightweight regression tests for Markdown conversion, `llms.txt` format, headers, and sanitization.
 - Run `node --check assets/llmf-admin.js` and `node tests/admin-save.js` to check the settings form. No package installation is needed.
-- See [TESTING.md](TESTING.md) for WordPress integration and performance checks and [REMEDIATION-PLAN.md](REMEDIATION-PLAN.md) for the implementation review.
+- See [TESTING.md](https://github.com/sherer-pro/llm-friendly/blob/main/TESTING.md) for WordPress integration and performance checks and [REMEDIATION-PLAN.md](https://github.com/sherer-pro/llm-friendly/blob/main/REMEDIATION-PLAN.md) for the implementation review.
 
 ## Usage
 

@@ -4,7 +4,7 @@ Tags: llms.txt, markdown, ai, llm, export
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.4.3
+Stable tag: 0.4.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -161,6 +161,14 @@ Not by default. Public Markdown and llms.txt exports require public, non-attachm
 
 == Changelog ==
 
+= 0.4.4 =
+* Refresh Markdown when reusable blocks in manual overrides change or become unavailable. Preserve surrounding text in nested blocks and resolve relative links against the canonical page.
+* Keep withdrawn content out of llms.txt during concurrent updates and failed cache writes. Retry delayed automatic builds and use ETags to validate changes within the same second.
+* Speed up catalogs with large exclusion lists and limit recent-post queries to 100 candidates at a time.
+* Count coverage against the published map without rendering dynamic blocks during scans.
+* Keep existing exclusions when posts temporarily become unavailable. Retain unsaved edits made while an earlier save is in progress and report failed saves.
+* Use public HTML links when Markdown is unavailable and keep description limits consistent across the editor and REST API.
+
 = 0.4.3 =
 * Scope cached Markdown to the active theme and plugins so it reflects the available dynamic block renderers.
 
@@ -209,6 +217,9 @@ Not by default. Public Markdown and llms.txt exports require public, non-attachm
 * Clarify that JSON metadata is plugin-defined and that discovery, indexing, crawler access, and usage rights are separate controls.
 
 == Upgrade Notice ==
+
+= 0.4.4 =
+Update to keep withdrawn content out of cached exports. The first request may rebuild llms.txt. Existing settings and manual Markdown are preserved.
 
 = 0.4.3 =
 Refreshes cached Markdown when the active theme or plugin set changes.
