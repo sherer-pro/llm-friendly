@@ -65,7 +65,7 @@ final class Diagnostics {
 		$eligible = $this->catalog->eligible( $post );
 		$analysis = $this->exporter->analyze( $post );
 		$description = $analysis['description'];
-		$warnings = $eligible ? $analysis['warnings'] : array( 'not_exportable' );
+		$warnings = $eligible ? $analysis['warnings'] : $this->options->denial_warnings( $post, 'llms' );
 		return array(
 			'id' => $post->ID, 'title' => get_the_title( $post ),
 			'eligibility' => $eligible ? 'exportable' : 'not_exportable',
@@ -171,10 +171,10 @@ final class Diagnostics {
 		try {
 			// Plugin::init() may have read the status before a previous worker released its lease.
 			Options::refresh_worker_cache( array( Catalog::JOB_KEY, Catalog::TOPICS_KEY, Options::OPTION_KEY, Llms::PUBLICATION_KEY ) );
-			$generation = $this->catalog->generation( true );
-			$job = get_option( Catalog::JOB_KEY, array() );
-			$topics = ! $restart && is_array( $job ) ? $this->catalog->topics( $job ) : null;
 			$reader = $this->snapshot();
+			$generation = $reader->catalog->generation( true );
+			$job = get_option( Catalog::JOB_KEY, array() );
+			$topics = ! $restart && is_array( $job ) ? $reader->catalog->topics( $job ) : null;
 			$root = $restart ? '' : ( new Llms( $reader->options, false ) )->published_content();
 			$root_hash = hash( 'sha256', $root );
 			// A batch must never append to a partial write or count links across two different maps.
@@ -187,7 +187,7 @@ final class Diagnostics {
 				);
 			}
 			if ( ! empty( $job['complete'] ) ) {
-				return $this->read_progress( false );
+				return $reader->read_progress( false );
 			}
 			if ( ! $restart ) {
 				$job['rootHash'] = $root_hash;
@@ -196,8 +196,8 @@ final class Diagnostics {
 				} );
 				$job['updatedAt'] = gmdate( 'c' );
 			}
-			$this->save_batch( $job, $topics, $lease );
-			return $this->read_progress( false );
+			$reader->save_batch( $job, $topics, $lease );
+			return $reader->read_progress( false );
 		} finally {
 			$lease->release();
 		}
@@ -234,13 +234,13 @@ final class Diagnostics {
 
 	/** Publish progress last. Readers reject a partial write even within the same generation. */
 	private function save_batch( array $job, array $topics, Lease $lease ): void {
-		if ( ! $lease->owned() || $job['generation'] !== $this->catalog->generation( true ) ) {
+		if ( ! $lease->owned() || $job['generation'] !== $this->catalog->generation( true, $stored_generation ) ) {
 			return;
 		}
 		$hash = hash( 'sha256', serialize( $topics ) );
 		if ( ( $job['topicsHash'] ?? null ) !== $hash ) {
 			$projection = array( 'generation' => $job['generation'], 'topics' => $topics );
-			if ( ! $lease->publish( Catalog::TOPICS_KEY, $projection, $job['generation'] ) ) {
+			if ( ! $lease->publish( Catalog::TOPICS_KEY, $projection, $stored_generation ) ) {
 				return;
 			}
 			if ( ! $lease->owned() || $job['generation'] !== $this->catalog->generation( true ) ) {
@@ -248,7 +248,7 @@ final class Diagnostics {
 			}
 			$job['topicsHash'] = $hash;
 		}
-		$lease->publish( Catalog::JOB_KEY, $job, $job['generation'] );
+		$lease->publish( Catalog::JOB_KEY, $job, $stored_generation );
 	}
 
 	private function count( array &$counts, string $key ): void {

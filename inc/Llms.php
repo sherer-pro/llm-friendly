@@ -249,7 +249,7 @@ final class Llms {
 		}
 
 		try {
-			$generation = ( new Catalog( $this->options, false ) )->generation();
+			$generation = ( new Catalog( $this->options, false ) )->generation( false, $stored_generation );
 			$snapshot = $this->options->snapshot();
 			$settings_hash = $this->settings_hash_from_options( $snapshot->get() );
 			$builder = new self( $snapshot, false );
@@ -272,7 +272,7 @@ final class Llms {
 				|| ! $lease->owned() ) {
 				return false;
 			}
-			if ( ! $this->options->update_cache( $publication, $lease, $generation ) ) {
+			if ( ! $this->options->update_cache( $publication, $lease, $stored_generation ) ) {
 				return false;
 			}
 			// A scan may have finished while the root was missing or still in manual mode.
@@ -702,7 +702,8 @@ final class Llms {
 
 		$limit = min( 200, max( 0, (int) $limit ) );
 		$items = array();
-		$show_excerpt = ! empty( $this->options->get()['llms_show_excerpt'] );
+		$opt = $this->options->get();
+		$show_excerpt = ! empty( $opt['llms_show_excerpt'] );
 		// Keep the legacy candidate window, but never load thousands of posts at once.
 		$window = $limit + count( $this->options->excluded_post_ids( $post_type ) );
 		for ( $offset = 0; $offset < $window && count( $items ) < $limit; $offset += $size ) {
@@ -727,9 +728,9 @@ final class Llms {
 					continue;
 				}
 				$items[] = array(
-					'title'     => Markdown::plain_text_line( get_the_title( $post ) ),
+					'title'     => $this->options->index_title( $post, Markdown::plain_text_line( get_the_title( $post ) ), $opt ),
 					'md_url'    => $markdown ? $url : '',
-					'canonical' => $markdown ? Markdown::url_destination( get_permalink( $post ), array( 'http', 'https' ), false ) : $url,
+					'canonical' => $markdown ? $this->options->canonical_url( $post, $opt ) : $url,
 					'modified'  => Markdown::plain_text_line( get_the_modified_date( 'Y-m-d', $post ) ),
 					'excerpt'   => $show_excerpt ? Markdown::plain_text_line( $this->root_description( $post ) ) : '',
 				);
@@ -793,7 +794,8 @@ final class Llms {
 				$title = Markdown::plain_text_line( $label );
 			}
 
-			$canonical = Markdown::url_destination( get_permalink( $post ), array( 'http', 'https' ), false );
+			$title = $this->options->index_title( $post, $title, $opt );
+			$canonical = $this->options->canonical_url( $post, $opt );
 			$url = $this->options->index_url( $post, $markdown );
 			$notes = Markdown::plain_text_line( $label );
 			if ( $markdown ) {
@@ -894,6 +896,11 @@ final class Llms {
 			'llms_show_excerpt'         => ! empty( $settings['llms_show_excerpt'] ) ? 1 : 0,
 			'excluded_posts'            => isset( $settings['excluded_posts'] ) && is_array( $settings['excluded_posts'] ) ? $settings['excluded_posts'] : array(),
 		);
+
+		$context = $this->options->cache_context( 'llms', $settings );
+		if ( $context !== '' ) {
+			$subset['context'] = $context;
+		}
 
 		$encoded = wp_json_encode( $subset );
 		if ( is_string( $encoded ) && $encoded !== '' ) {

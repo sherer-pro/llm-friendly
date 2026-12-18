@@ -69,6 +69,12 @@ Existing `.md` URLs, custom base paths, the `/blog/` alias, content negotiation,
 
 Use **Compare modes before saving** to compare the existing output with the current unsaved form values. The comparison does not save plugin settings, rebuild public caches, change rewrite rules or start background jobs. Select an item ID to inspect a particular Markdown export. Long previews are truncated for display without truncating the actual output.
 
+### Language labels and integrations
+
+Turn on **Show language labels in llms.txt and catalogs** to prefix generated post and page titles with their language, for example `PT-BR · Introduction`. It is off by default. Without a provider, the site language applies to each item. Manual Essential links, custom Markdown and the URLs of the index and exports remain unchanged. The Markdown metadata language is independent of this display preference.
+
+The **Integrations** panel appears only when a theme or plugin registers supported controls. They use the normal save, discard and comparison actions. Deactivating a provider hides its controls while retaining saved choices for when it returns.
+
 ### Structured catalog
 
 The root map keeps the existing section order: site metadata, custom notes, Main links, Essential, then content-type sections. It adds no more than 50 automatic links, including up to 10 pinned items and up to five recently modified items per type. Duplicate automatically added destinations are omitted. Existing notes and manually curated Essential links keep their existing limits and are not shortened to fit the automatic-link budget; the comparison warns when the resulting root is large. The legacy item-count and excerpt controls continue to apply to legacy mode.
@@ -168,17 +174,54 @@ The JSON block at the top of each Markdown export is a stable, plugin-defined me
 
 ## Developer filters
 
-- `llmf_can_export_post` can deny a post for `markdown`, `llms`, or `llms_search` contexts.
+- `llmf_can_export_post( $allowed, $post, $context, $settings = null )` can deny a post for `markdown`, `llms`, or `llms_search`. Keep a previous denial. Export checks receive effective settings. Explicit exclusion-list validation and reusable-block checks omit the fourth argument. A provider deriving exclusions from other posts should apply them to export checks only.
+- `llmf_post_canonical_url( $url, $post, $settings )` supplies the absolute HTTP(S) source URL used for generated index references, Markdown metadata and its HTTP canonical link. Invalid URLs fall back to the permalink. Relative links still resolve against the page that contains them. This hook cannot change routing or redirect a visitor.
+- `llmf_export_denial_reasons( $reasons, $post, $context, $settings )` appends localized plain-text reasons to authenticated per-post diagnostics or preview warnings after an export has already been denied. The default `not_exportable` warning stays in place. Public responses do not include the reasons.
+- `llmf_markdown_block( $markdown, $block, $post, $settings )` can supply Markdown for a parsed Gutenberg block before the built-in converter runs. Preserve an earlier string. Return `null` to keep conversion, an empty string to skip the block, or trusted Markdown with escaped user-provided text. Callbacks run in the public rendering context for both profiles. Manual overrides take precedence. Include any external block data in `llmf_cache_context` so cached Markdown stays current.
+- `llmf_post_language( $tag, $post, $settings )` supplies an item language for both JSON metadata and generated index labels. Return a language tag such as `fr` or `pt-BR`. Underscores become hyphens and malformed values fall back to the site language.
+- `llmf_markdown_link_url( $url, $post, $settings )` receives an absolute HTTP(S) hyperlink resolved against the source page. Return a safe absolute HTTP(S) URL. Invalid values keep the original destination. Media sources, fragment-only links, manual overrides and metadata URLs bypass this hook.
+- `llmf_cache_context( $context, $surface, $post, $settings )` adds provider dependencies to cache keys. Append a namespaced value to the array. Use a stable JSON-serializable revision that changes with any external data affecting eligibility or output. The surface is `llms`, `catalog` or `markdown`, with a post only for Markdown. Changing a catalog revision also makes the existing topic scan stale. Resume the scan to rebuild topics. Active integration switches already participate in all three keys.
 - `llmf_exportable_post_type` can explicitly opt in a public edge-case post type that is safe to expose even though WordPress marks it as not publicly queryable.
 - `llmf_markdown_override_max_length` changes the per-post Markdown override length cap.
 - `llmf_llms_description_max_length` changes the per-post llms.txt description length cap.
-- `llmf_markdown_metadata` filters the JSON metadata array emitted at the top of each Markdown export.
+- `llmf_markdown_metadata( $meta, $post, $settings )` filters the JSON metadata array emitted at the top of each Markdown export.
 - `llmf_markdown_cache_ttl` changes the transient TTL for cached Markdown export bodies.
-- `llmf_markdown_fallback_html( $html, $post )` lets a provider supply public HTML when the post content and Markdown override are both empty. The callback runs anonymously with the source post in block context. The sanitized fragment participates in the cache key. Supply HTML that can be converted directly without running shortcodes or block templates.
-- `llmf_llms_essential_links` filters curated link items emitted in the `llms.txt` Essential section.
+- `llmf_markdown_template_html( $html, $post, $settings )` supplies public HTML for a template that replaces nonempty stored content. Return an empty string to keep block conversion. The callback runs anonymously before cache lookup. Sanitized HTML is part of the cache key. Manual Markdown takes priority.
+- `llmf_markdown_fallback_html( $html, $post, $settings )` lets a provider supply public HTML when the post content and Markdown override are both empty. The callback runs anonymously with the source post in block context. The sanitized fragment participates in the cache key. Supply HTML that can be converted directly without running shortcodes or block templates.
+- `llmf_llms_essential_links( $items, $settings )` filters curated link items emitted in the `llms.txt` Essential section.
 - `llmf_debug_headers_enabled` enables diagnostic `X-LLMF-*` headers for `llms.txt` responses when returning `true`.
 - `llmf_max_excluded_posts_per_type` changes the per-post-type exclusion cap.
 - `llmf_allow_external_sitemap_url` allows an external sitemap URL when returning `true`.
+
+### Registering settings
+
+Use `llmf_settings_sections( $sections )` on all requests, including cron and public requests. The callback should be cheap and deterministic. It must not read LLM Friendly options recursively. IDs begin with a lowercase ASCII letter and contain up to 64 lowercase letters, digits, hyphens or underscores. Sections sort by integer `order` (default 100), then ID. Provide translated plain text. Only checkboxes are supported. Unknown submitted fields and providers are ignored.
+
+```php
+add_filter( 'llmf_settings_sections', static function ( $sections ) {
+    $sections['example_library'] = array(
+        'title' => __( 'Library', 'example-library' ),
+        'order' => 20,
+        'fields' => array(
+            'edition' => array(
+                'type' => 'checkbox',
+                'label' => __( 'Include edition in metadata', 'example-library' ),
+                'default' => true,
+            ),
+        ),
+    );
+    return $sections;
+} );
+
+add_filter( 'llmf_markdown_metadata', static function ( $meta, $post, $settings = null ) {
+    if ( ! empty( $settings['extensions']['example_library']['edition'] ) ) {
+        $meta['edition'] = sanitize_text_field( get_post_meta( $post->ID, 'public_edition', true ) );
+    }
+    return $meta;
+}, 10, 3 );
+```
+
+Consume the supplied `$settings` snapshot in each callback so **Compare modes before saving** includes unsaved choices. Values are integers 0 or 1. The ordinary preview reads saved settings. When supporting earlier plugin versions, make trailing arguments optional and check for `method_exists( '\\LLMFriendly\\Options', 'settings_sections' )`. Providers own public visibility checks for any related objects or links they add.
 
 ## License
 

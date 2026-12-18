@@ -18,6 +18,7 @@
 - `inc/UnavailableMarkdown.php` — независимый контракт провайдера недоступных Markdown URL, анонимная проверка назначений, без собственной базы правил.
 - `inc/Response.php` и `inc/Markdown.php` - shared helpers for HTTP conditional responses and Markdown-safe strings/URLs.
 - `assets/llmf-admin.js` и `assets/llmf-admin.css` - plain admin JS/CSS, no bundler.
+- `tests/extensions.php` - neutral provider settings, language labels, preview snapshots, links and cache context.
 - `tests/run.php` - lightweight regression runner with WordPress stubs; it is not PHPUnit.
 - `tests/{catalog,export,publication,settings}-quality.php` - isolated regression cases loaded by the runner. `tests/benchmark.php` reuses its stubs for optional local comparisons.
 - `tests/admin-save.js` - Node regression for settings submission, pending edits and normalization without an npm install.
@@ -44,7 +45,7 @@ node tests/admin-save.js
 ```
 
 - `composer run lint` runs `php -l` on the entrypoint, every file in `inc/` and all PHP test files.
-- `composer run test` runs `php tests/run.php`. Current expected result is `OK: 793 assertions`.
+- `composer run test` runs `php tests/run.php`. Current expected result is `OK: 889 assertions`.
 - `php tests/benchmark.php` is an optional stub benchmark. For SQL measurements use the isolated `tests/wordpress-scale.php` runner as described in `TESTING.md`.
 - If Composer is unavailable, run `php tests/run.php` directly and manually lint changed PHP files with `php -l <file>`.
 - There is no migration command or custom DB table. User settings stay in `llmf_options`. The complete root publication, catalog generation, scan progress and topic projection use separate non-autoloaded options. Editor data stays in post meta.

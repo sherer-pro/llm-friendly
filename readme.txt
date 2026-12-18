@@ -44,6 +44,10 @@ An optional content-negotiation mode can return the same representation from can
 * Preview generated llms.txt content before relying on the public endpoint.
 * Review practical AI crawler policy guidance for OAI-SearchBot, GPTBot, ChatGPT-User, Googlebot/Search AI features, and Google-Extended.
 
+= Language labels and integrations =
+
+Enable language labels to show a language tag beside generated titles in llms.txt and detailed catalogs. The setting is off by default. The plugin uses your site language unless a provider supplies a language for an individual post. Providers can also add checkboxes to the Integrations panel, adjust automatically converted links and declare cache dependencies. Their controls use the existing settings form and unsaved comparison. No language plugin is required.
+
 = Key features =
 
 Version 0.3.0 adds the following optional mechanics. Both new modes default to the previous behavior for new and existing installations.

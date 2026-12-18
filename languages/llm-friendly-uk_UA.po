@@ -32,11 +32,14 @@ msgstr "Увімкнути експорт у Markdown"
 msgid "Send \"noindex\" header for Markdown exports"
 msgstr "Надсилати заголовок «noindex» для експорту в Markdown"
 
-#: inc/Admin.php:125 inc/Admin.php:773
+#: inc/Admin.php:125
+#: inc/Admin.php:745
 msgid "Base path for Markdown exports"
 msgstr "Базовий шлях для експорту в Markdown"
 
-#: inc/Admin.php:134 inc/Admin.php:793 inc/Admin.php:1566
+#: inc/Admin.php:134
+#: inc/Admin.php:765
+#: inc/Admin.php:1593
 msgid "Post types to include"
 msgstr "Типи записів для включення"
 
@@ -44,7 +47,10 @@ msgstr "Типи записів для включення"
 msgid "Excluded items"
 msgstr "Виключені елементи"
 
-#: inc/Admin.php:157 inc/Admin.php:378 inc/Admin.php:691 inc/Admin.php:820
+#: inc/Admin.php:157
+#: inc/Admin.php:402
+#: inc/Admin.php:663
+#: inc/Admin.php:792
 msgid "llms.txt"
 msgstr "llms.txt"
 
@@ -56,11 +62,14 @@ msgstr "Увімкнути llms.txt"
 msgid "Send \"noindex\" header for llms.txt"
 msgstr "Надсилати заголовок «noindex» для llms.txt"
 
-#: inc/Admin.php:182 inc/Admin.php:828 inc/Admin.php:1627
+#: inc/Admin.php:182
+#: inc/Admin.php:800
+#: inc/Admin.php:1654
 msgid "Regeneration mode"
 msgstr "Режим перегенерації"
 
-#: inc/Admin.php:191 inc/Admin.php:829
+#: inc/Admin.php:191
+#: inc/Admin.php:801
 msgid "Items per post type"
 msgstr "Елементів на тип запису"
 
@@ -68,190 +77,205 @@ msgstr "Елементів на тип запису"
 msgid "Show excerpt"
 msgstr "Показувати уривок"
 
-#: inc/Admin.php:209 inc/Admin.php:831
+#: inc/Admin.php:218
+#: inc/Admin.php:804
 msgid "Sitemap URL"
 msgstr "URL карти сайту"
 
-#: inc/Admin.php:218
+#: inc/Admin.php:227
 msgid "Custom markdown block"
 msgstr "Користувацький блок Markdown"
 
-#: inc/Admin.php:236
+#: inc/Admin.php:245
 msgid "Site meta overrides"
 msgstr "Перевизначення метаданих сайту"
 
-#: inc/Admin.php:243 inc/Admin.php:926
+#: inc/Admin.php:252
+#: inc/Admin.php:903
 msgid "Site title override"
 msgstr "Перевизначення назви сайту"
 
-#: inc/Admin.php:252 inc/Admin.php:927
+#: inc/Admin.php:261
+#: inc/Admin.php:904
 msgid "Site description override"
 msgstr "Перевизначення опису сайту"
 
-#: inc/Admin.php:261 inc/Admin.php:928
+#: inc/Admin.php:270
+#: inc/Admin.php:905
 msgid "Author override"
 msgstr "Перевизначення автора"
 
-#: inc/Admin.php:1180 inc/Admin.php:1895
+#: inc/Admin.php:1193
+#: inc/Admin.php:1930
 msgid "Start typing from 2 characters…"
 msgstr "Почніть вводити від 2 символів…"
 
-#: inc/Admin.php:1181
+#: inc/Admin.php:1194
 msgid "Searching…"
 msgstr "Пошук…"
 
-#: inc/Admin.php:1296
+#: inc/Admin.php:1310
 msgid "Enter at least 2 characters to search."
 msgstr "Введіть щонайменше 2 символи для пошуку."
 
-#: inc/Admin.php:1182
+#: inc/Admin.php:1195
 msgid "Nothing found for this query."
 msgstr "За цим запитом нічого не знайдено."
 
-#: inc/Admin.php:1183
+#: inc/Admin.php:1196
 msgid "Add to exclusions"
 msgstr "Додати до виключень"
 
-#: inc/Admin.php:1193 inc/Admin.php:1906
+#: inc/Admin.php:1206
+#: inc/Admin.php:1941
 msgid "No items are excluded yet."
 msgstr "Поки нічого не виключено."
 
-#: inc/Admin.php:1194
+#: inc/Admin.php:1207
 msgid "Search failed, please try again."
 msgstr "Пошук не вдався, спробуйте ще раз."
 
-#: inc/Admin.php:1235
+#: inc/Admin.php:1248
 msgid "llms.txt was regenerated."
 msgstr "llms.txt було згенеровано заново."
 
-#: inc/Admin.php:1255 inc/Admin.php:1261
+#: inc/Admin.php:1269
+#: inc/Admin.php:1275
 msgid "Save changes"
 msgstr "Зберегти зміни"
 
-#: inc/Admin.php:381 inc/Admin.php:955
+#: inc/Admin.php:409
+#: inc/Admin.php:932
 msgid "Maintenance"
 msgstr "Обслуговування"
 
-#: inc/Admin.php:961
+#: inc/Admin.php:938
 msgid "Regenerate llms.txt now"
 msgstr "Перегенерувати llms.txt зараз"
 
-#: inc/Admin.php:963
+#: inc/Admin.php:940
 msgid "Rebuilds cached llms.txt immediately."
 msgstr "Негайно перебудовує кешований llms.txt."
 
-#: inc/Admin.php:1285 inc/Admin.php:1351 inc/Admin.php:1361 inc/Admin.php:1448
-#: inc/Admin.php:1475
+#: inc/Admin.php:1299
+#: inc/Admin.php:1365
+#: inc/Admin.php:1375
+#: inc/Admin.php:1472
+#: inc/Admin.php:1502
 msgid "Access denied."
 msgstr "Доступ заборонено."
 
-#: inc/Admin.php:1302
+#: inc/Admin.php:1316
 msgid "Post type is not allowed."
 msgstr "Тип запису не дозволено."
 
 #. translators: %d: Post ID.
-#: inc/Admin.php:857 inc/Admin.php:982
+#: inc/Admin.php:832
+#: inc/Admin.php:959
 #, php-format
 msgid "Item #%d"
 msgstr "Елемент №%d"
 
-#: inc/Admin.php:1509
+#: inc/Admin.php:1536
 msgid "Enable .md endpoints for selected post types"
 msgstr "Увімкнути .md-ендпоїнти для вибраних типів записів"
 
-#: inc/Admin.php:1552
+#: inc/Admin.php:1579
 msgid "Example: \"llm\" → /llm/{post_type}/{path}.md"
 msgstr "Приклад: «llm» → /llm/{post_type}/{path}.md"
 
-#: inc/Admin.php:1586
+#: inc/Admin.php:1613
 msgid "These types will appear in llms.txt and will have Markdown exports."
 msgstr "Ці типи з’являться в llms.txt і матимуть експорт у Markdown."
 
-#: inc/Admin.php:1598
+#: inc/Admin.php:1625
 msgid "Serve /llms.txt"
 msgstr "Віддавати /llms.txt"
 
-#: inc/Admin.php:1630
+#: inc/Admin.php:1657
 msgid "Auto (on publish/update)"
 msgstr "Авто (під час публікації/оновлення)"
 
-#: inc/Admin.php:721 inc/Admin.php:1634
+#: inc/Admin.php:693
+#: inc/Admin.php:1661
 msgid "Manual only"
 msgstr "Лише вручну"
 
-#: inc/Admin.php:1638
+#: inc/Admin.php:1665
 msgid "In manual mode, use the button in the Maintenance section to rebuild llms.txt."
 msgstr "У ручному режимі скористайтеся кнопкою в розділі «Обслуговування», щоб перебудувати llms.txt."
 
-#: inc/Admin.php:1652
+#: inc/Admin.php:1679
 msgid "How many latest items to list for each post type."
 msgstr "Скільки останніх елементів показувати для кожного типу запису."
 
-#: inc/Admin.php:1663
+#: inc/Admin.php:1690
 msgid "Add excerpt (if available) under each item in llms.txt"
 msgstr "Додавати уривок (якщо є) під кожним елементом у llms.txt"
 
-#: inc/Admin.php:1844
+#: inc/Admin.php:1879
 msgid "Select at least one post type above to manage exclusions."
 msgstr "Виберіть принаймні один тип запису вище, щоб керувати виключеннями."
 
-#: inc/Admin.php:1893
+#: inc/Admin.php:1928
 msgid "Search by title"
 msgstr "Пошук за заголовком"
 
-#: inc/Admin.php:1898
+#: inc/Admin.php:1933
 msgid "Type at least two characters to search. Results appear in the dropdown instantly."
 msgstr "Введіть щонайменше два символи для пошуку. Результати одразу з’являться у випадаючому списку."
 
-#: inc/Admin.php:1902
+#: inc/Admin.php:1937
 msgid "Currently excluded"
 msgstr "Наразі виключено"
 
-#: inc/Admin.php:1938
+#: inc/Admin.php:1973
 msgid "If empty, uses WordPress setting: Site Title."
 msgstr "Якщо порожньо, використовується налаштування WordPress: «Назва сайту»."
 
-#: inc/Admin.php:1952
+#: inc/Admin.php:1987
 msgid "If empty, uses WordPress setting: Tagline."
 msgstr "Якщо порожньо, використовується налаштування WordPress: «Короткий опис»."
 
-#: inc/Admin.php:1966
+#: inc/Admin.php:2001
 msgid "If empty, Markdown metadata uses the post author display name."
 msgstr "Якщо порожньо, метадані Markdown використовують відображуване ім’я автора запису."
 
-#: inc/Admin.php:1991
+#: inc/Admin.php:2026
 msgid "Markdown override (LLM Friendly)"
 msgstr "Перевизначення Markdown (LLM Friendly)"
 
-#: inc/Admin.php:2035
+#: inc/Admin.php:2067
 msgid "If filled, this text will replace the post content in the Markdown export."
 msgstr "Якщо заповнено, цей текст замінить вміст запису в Markdown-експорті."
 
-#: inc/Admin.php:2038
+#: inc/Admin.php:2070
 msgid "Leave empty to export the post content. You can paste plain Markdown or Gutenberg block markup (<!-- wp: ... -->)."
 msgstr "Залиште порожнім, щоб експортувати вміст запису. Можна вставити чистий Markdown або розмітку блоків Gutenberg (<!-- wp: ... -->)."
 
-#: inc/Admin.php:2040
+#: inc/Admin.php:2072
 msgid "llms.txt description (overrides excerpt)"
 msgstr "Опис llms.txt (перевизначає уривок)"
 
-#: inc/Admin.php:2042
+#: inc/Admin.php:2074
 msgid "Optional one-line summary used in llms.txt and Markdown metadata. Leave empty to use the SEO meta description, excerpt, or a generated summary."
 msgstr "Необов’язковий однорядковий опис для llms.txt і метаданих Markdown. Залиште порожнім, щоб використовувати SEO-метаопис, уривок або згенерований опис."
 
-#: inc/Exporter.php:177 inc/Llms.php:399 inc/Plugin.php:433
+#: inc/Exporter.php:308
+#: inc/Llms.php:411
 msgid "Not Found"
 msgstr "Не знайдено"
 
-#: inc/Llms.php:510 inc/Llms.php:636
+#: inc/Llms.php:495
+#: inc/Llms.php:613
 msgid "LLM-friendly index of this website."
 msgstr "LLM-дружній індекс цього сайту."
 
-#: llm-friendly.php:180
+#: llm-friendly.php:184
 msgid "Settings"
 msgstr "Налаштування"
 
-#: llm-friendly.php:106
+#: llm-friendly.php:108
 msgid "LLM Friendly cannot be activated because the environment does not meet the minimum requirements."
 msgstr "LLM Friendly не можна активувати, оскільки середовище не відповідає мінімальним вимогам."
 
@@ -281,261 +305,295 @@ msgid "https://sherer.pro"
 msgstr "https://sherer.pro"
 
 #. translators: 1: modified date, 2: canonical url
-#: inc/Llms.php:582
+#: inc/Llms.php:565
 #, php-format
 msgid "Updated %1$s. Canonical URL: %2$s"
 msgstr "Оновлено %1$s. Канонічний URL: %2$s"
 
 #. translators: 1: modified date
-#: inc/Llms.php:592
+#: inc/Llms.php:573
 #, php-format
 msgid "Updated %1$s."
 msgstr "Оновлено %1$s."
 
 #. translators: 1: Current PHP version, 2: Required PHP version
-#: llm-friendly.php:66
+#: llm-friendly.php:68
 #, php-format
 msgid "PHP version %1$s detected. Required: %2$s+"
 msgstr "Виявлено версію PHP %1$s. Потрібно: %2$s+"
 
 #. translators: 1: Current WP version, 2: Required WP version
-#: llm-friendly.php:75
+#: llm-friendly.php:77
 #, php-format
 msgid "WordPress version %1$s detected. Required: %2$s+"
 msgstr "Виявлено версію WordPress %1$s. Потрібно: %2$s+"
 
-#: llm-friendly.php:85
+#: llm-friendly.php:87
 msgid "LLM Friendly is disabled due to unmet requirements:"
 msgstr "LLM Friendly вимкнено через невиконані вимоги:"
 
-#: inc/Admin.php:1679
+#: inc/Admin.php:1714
 msgid "Same-site absolute URL or site-relative path. Default: /sitemap.xml"
 msgstr "Абсолютний URL того ж сайту або шлях відносно сайту. За замовчуванням: /sitemap.xml"
 
-#: inc/Admin.php:227 inc/Admin.php:833
+#: inc/Admin.php:236
+#: inc/Admin.php:806
 msgid "Essential links"
 msgstr "Важливі посилання"
 
-#: inc/Admin.php:270 inc/Admin.php:380 inc/Admin.php:940
+#: inc/Admin.php:279
+#: inc/Admin.php:404
+#: inc/Admin.php:917
 msgid "AI crawler diagnostics"
 msgstr "Діагностика AI-краулерів"
 
-#: inc/Admin.php:277
+#: inc/Admin.php:286
 msgid "Crawler recommendations"
 msgstr "Рекомендації для краулерів"
 
-#: inc/Admin.php:1535
+#: inc/Admin.php:1562
 msgid "Add X-Robots-Tag: noindex header for .md endpoints"
 msgstr "Додавати заголовок X-Robots-Tag: noindex для .md-ендпоїнтів"
 
-#: inc/Admin.php:1611
+#: inc/Admin.php:1638
 msgid "Send X-Robots-Tag: noindex for /llms.txt"
 msgstr "Надсилати X-Robots-Tag: noindex для /llms.txt"
 
-#: inc/Admin.php:1709
+#: inc/Admin.php:1744
 msgid "Optional curated links for the llms.txt Essential section. One per line: Title | URL | Notes. URLs may be absolute or site-relative."
 msgstr "Необов’язкові добірні посилання для розділу Essential у llms.txt. По одному на рядок: Назва | URL | Примітки. URL можуть бути абсолютними або відносними до сайту."
 
-#: inc/Admin.php:1827
+#: inc/Admin.php:1862
 msgid "Recommended robots.txt policy depends on your content strategy; this plugin only surfaces the decision points."
 msgstr "Рекомендована політика robots.txt залежить від вашої контент-стратегії; плагін лише показує точки ухвалення рішень."
 
 #. translators: %s: Embed provider name.
-#: inc/Exporter.php:809
+#: inc/Exporter.php:977
 #, php-format
 msgid "Embed: %s"
 msgstr "Вбудований вміст: %s"
 
-#: inc/Exporter.php:812
+#: inc/Exporter.php:980
 msgid "Embedded content"
 msgstr "Вбудований вміст"
 
-#: inc/Exporter.php:1224 inc/Exporter.php:1263
+#: inc/Exporter.php:1434
+#: inc/Exporter.php:1480
 msgid "image"
 msgstr "зображення"
 
-#: inc/Llms.php:538 inc/Llms.php:656
+#: inc/Llms.php:522
+#: inc/Llms.php:633
 msgid "Main links"
 msgstr "Основні посилання"
 
-#: inc/Llms.php:542 inc/Llms.php:641
+#: inc/Llms.php:526
+#: inc/Llms.php:618
 msgid "Home"
 msgstr "Головна"
 
-#: inc/Llms.php:542 inc/Llms.php:641
+#: inc/Llms.php:526
+#: inc/Llms.php:618
 msgid "Website home page"
 msgstr "Головна сторінка сайту"
 
-#: inc/Admin.php:739 inc/Admin.php:1744 inc/Llms.php:543 inc/Llms.php:642
+#: inc/Admin.php:711
+#: inc/Admin.php:1779
+#: inc/Llms.php:527
+#: inc/Llms.php:619
 msgid "Sitemap"
 msgstr "Карта сайту"
 
-#: inc/Llms.php:543 inc/Llms.php:642
+#: inc/Llms.php:527
+#: inc/Llms.php:619
 msgid "XML sitemap"
 msgstr "XML-карта сайту"
 
-#: inc/Llms.php:544 inc/Llms.php:643
+#: inc/Llms.php:528
+#: inc/Llms.php:620
 msgid "RSS"
 msgstr "RSS"
 
-#: inc/Llms.php:544 inc/Llms.php:643
+#: inc/Llms.php:528
+#: inc/Llms.php:620
 msgid "Latest updates feed"
 msgstr "Стрічка останніх оновлень"
 
-#: inc/Llms.php:550 inc/Llms.php:685
+#: inc/Llms.php:534
+#: inc/Llms.php:656
 msgid "Essential"
 msgstr "Важливе"
 
-#: inc/Llms.php:818
+#: inc/Llms.php:776
 msgid "Front page content"
 msgstr "Вміст головної сторінки"
 
-#: inc/Llms.php:819
+#: inc/Llms.php:777
 msgid "Posts page"
 msgstr "Сторінка записів"
 
-#: inc/Llms.php:820
+#: inc/Llms.php:778
 msgid "Privacy policy"
 msgstr "Політика конфіденційності"
 
 #. translators: 1: label for the special page, 2: canonical URL
-#: inc/Llms.php:849
+#: inc/Llms.php:804
 #, php-format
 msgid "%1$s. Canonical URL: %2$s"
 msgstr "%1$s. Канонічний URL: %2$s"
 
-#: inc/Admin.php:142 inc/Admin.php:377 inc/Admin.php:805
+#: inc/Admin.php:142
+#: inc/Admin.php:401
+#: inc/Admin.php:777
 msgid "Exclusions"
 msgstr "Виключення"
 
 #. translators: %s: Item title.
-#: inc/Admin.php:1074 inc/Admin.php:1187
+#: inc/Admin.php:1087
+#: inc/Admin.php:1200
 #, php-format
 msgid "Remove \"%s\" from exclusions"
 msgstr "Вилучити «%s» з виключень"
 
 #. translators: %s: Item title.
-#: inc/Admin.php:1185
+#: inc/Admin.php:1198
 #, php-format
 msgid "Add \"%s\" to exclusions"
 msgstr "Додати «%s» до виключень"
 
-#: inc/Admin.php:1188
+#: inc/Admin.php:1201
 msgid "Search results updated."
 msgstr "Результати пошуку оновлено."
 
 #. translators: %s: Item title.
-#: inc/Admin.php:1190
+#: inc/Admin.php:1203
 #, php-format
 msgid "Added \"%s\" to exclusions."
 msgstr "«%s» додано до виключень."
 
 #. translators: %s: Item title.
-#: inc/Admin.php:1192
+#: inc/Admin.php:1205
 #, php-format
 msgid "Removed \"%s\" from exclusions."
 msgstr "«%s» вилучено з виключень."
 
-#: inc/Admin.php:1510
+#: inc/Admin.php:1537
 msgid "Published items from the selected post types get Markdown export URLs."
 msgstr "Опубліковані елементи вибраних типів записів отримують URL експорту в Markdown."
 
-#: inc/Admin.php:1536
+#: inc/Admin.php:1563
 msgid "Discourages search engines from indexing Markdown export endpoints."
 msgstr "Рекомендує пошуковим системам не індексувати Markdown-ендпоїнти експорту."
 
-#: inc/Admin.php:1599
+#: inc/Admin.php:1626
 msgid "Publishes the llms.txt index at the site root."
 msgstr "Публікує індекс llms.txt у корені сайту."
 
-#: inc/Admin.php:1612
+#: inc/Admin.php:1639
 msgid "Discourages search engines from indexing the llms.txt file itself."
 msgstr "Рекомендує пошуковим системам не індексувати сам файл llms.txt."
 
-#: inc/Admin.php:1664
+#: inc/Admin.php:1691
 msgid "Uses post excerpts or generated summaries when available."
 msgstr "Використовує уривки записів або згенеровані описи, якщо вони доступні."
 
-#: inc/Admin.php:1695
+#: inc/Admin.php:1730
 msgid "Optional Markdown inserted into llms.txt between the site meta and the content sections. Heading markers are removed so this block cannot break the llms.txt section order."
 msgstr "Необов’язковий Markdown, що вставляється в llms.txt між метаданими сайту та розділами контенту. Маркери заголовків вилучаються, щоб блок не порушував порядок розділів llms.txt."
 
-#: inc/Admin.php:1849
+#: inc/Admin.php:1884
 msgid "Find items by title in real time, add them to the exclusion list, and remove them with one click. Excluded items are omitted from llms.txt and Markdown exports."
 msgstr "Шукайте елементи за заголовком у реальному часі, додавайте їх до списку виключень і вилучайте одним кліком. Виключені елементи не потрапляють до llms.txt та експорту Markdown."
 
-#: inc/Admin.php:374 inc/Admin.php:678
+#: inc/Admin.php:398
+#: inc/Admin.php:650
 msgid "Overview"
 msgstr "Огляд"
 
-#: inc/Admin.php:375 inc/Admin.php:684 inc/Admin.php:766 inc/Admin.php:1152
-#: inc/Admin.php:1737
+#: inc/Admin.php:399
+#: inc/Admin.php:656
+#: inc/Admin.php:738
+#: inc/Admin.php:1165
+#: inc/Admin.php:1772
 msgid "Markdown exports"
 msgstr "Експорт Markdown"
 
-#: inc/Admin.php:376 inc/Admin.php:698 inc/Admin.php:790
+#: inc/Admin.php:400
+#: inc/Admin.php:670
+#: inc/Admin.php:762
 msgid "Content scope"
 msgstr "Область контенту"
 
-#: inc/Admin.php:379 inc/Admin.php:923
+#: inc/Admin.php:403
+#: inc/Admin.php:900
 msgid "Site metadata"
 msgstr "Метадані сайту"
 
-#: inc/Admin.php:429
+#: inc/Admin.php:457
 msgid "LLM access settings"
 msgstr "Налаштування доступу для LLM"
 
-#: inc/Admin.php:431
+#: inc/Admin.php:459
 msgid "Control Markdown exports, llms.txt, AI crawler guidance, and exclusions from one place."
 msgstr "Керуйте експортом Markdown, llms.txt, рекомендаціями для AI-краулерів і виключеннями в одному місці."
 
-#: inc/Admin.php:434 inc/Admin.php:905
+#: inc/Admin.php:462
+#: inc/Admin.php:882
 msgid "Open llms.txt"
 msgstr "Відкрити llms.txt"
 
-#: inc/Admin.php:435
+#: inc/Admin.php:463
 msgid "Copy llms.txt URL"
 msgstr "Скопіювати URL llms.txt"
 
-#: inc/Admin.php:436
+#: inc/Admin.php:464
 msgid "Copy Markdown pattern"
 msgstr "Скопіювати шаблон Markdown"
 
-#: inc/Admin.php:448
+#: inc/Admin.php:476
 msgid "LLM Friendly settings sections"
 msgstr "Розділи налаштувань LLM Friendly"
 
-#: inc/Admin.php:588 inc/Admin.php:1202
+#: inc/Admin.php:560
+#: inc/Admin.php:1215
 msgid "Cached"
 msgstr "Кешовано"
 
-#: inc/Admin.php:591 inc/Admin.php:685 inc/Admin.php:687 inc/Admin.php:692
-#: inc/Admin.php:694 inc/Admin.php:1205
+#: inc/Admin.php:563
+#: inc/Admin.php:657
+#: inc/Admin.php:659
+#: inc/Admin.php:664
+#: inc/Admin.php:666
+#: inc/Admin.php:1218
 msgid "Disabled"
 msgstr "Вимкнено"
 
-#: inc/Admin.php:594 inc/Admin.php:1204
+#: inc/Admin.php:566
+#: inc/Admin.php:1217
 msgid "Needs regeneration"
 msgstr "Потребує регенерації"
 
-#: inc/Admin.php:597 inc/Admin.php:1203
+#: inc/Admin.php:569
+#: inc/Admin.php:1216
 msgid "Not cached"
 msgstr "Не кешовано"
 
-#: inc/Admin.php:679
+#: inc/Admin.php:651
 msgid "Current saved state for public AI-readable endpoints and export coverage."
 msgstr "Поточний збережений стан публічних AI-читабельних endpointів і охоплення експорту."
 
-#: inc/Admin.php:685 inc/Admin.php:687 inc/Admin.php:694
+#: inc/Admin.php:657
+#: inc/Admin.php:659
+#: inc/Admin.php:666
 msgid "Enabled"
 msgstr "Увімкнено"
 
-#: inc/Admin.php:692
+#: inc/Admin.php:664
 msgid "Published"
 msgstr "Опубліковано"
 
 #. translators: %d: Number of selected post types.
-#: inc/Admin.php:701
+#: inc/Admin.php:673
 #, php-format
 msgid "%d post type"
 msgid_plural "%d post types"
@@ -544,7 +602,8 @@ msgstr[1] "%d типи записів"
 msgstr[2] "%d типів записів"
 
 #. translators: %d: Number of excluded items.
-#: inc/Admin.php:706 inc/Admin.php:1884
+#: inc/Admin.php:678
+#: inc/Admin.php:1919
 #, php-format
 msgid "%d excluded item"
 msgid_plural "%d excluded items"
@@ -552,317 +611,333 @@ msgstr[0] "%d виключений елемент"
 msgstr[1] "%d виключені елементи"
 msgstr[2] "%d виключених елементів"
 
-#: inc/Admin.php:709
+#: inc/Admin.php:681
 msgid "Ready"
 msgstr "Готово"
 
-#: inc/Admin.php:709
+#: inc/Admin.php:681
 msgid "Needs setup"
 msgstr "Потрібне налаштування"
 
-#: inc/Admin.php:713
+#: inc/Admin.php:685
 msgid "Cache"
 msgstr "Кеш"
 
-#: inc/Admin.php:715
+#: inc/Admin.php:687
 msgid "Manual regeneration mode"
 msgstr "Ручний режим регенерації"
 
-#: inc/Admin.php:715
+#: inc/Admin.php:687
 msgid "Auto regeneration mode"
 msgstr "Автоматичний режим регенерації"
 
-#: inc/Admin.php:720
+#: inc/Admin.php:692
 msgid "Regeneration"
 msgstr "Регенерація"
 
-#: inc/Admin.php:721
+#: inc/Admin.php:693
 msgid "Automatic"
 msgstr "Автоматично"
 
-#: inc/Admin.php:722
+#: inc/Admin.php:694
 msgid "Use Maintenance to rebuild llms.txt."
 msgstr "Використайте розділ обслуговування, щоб перебудувати llms.txt."
 
-#: inc/Admin.php:722
+#: inc/Admin.php:694
 msgid "Cache rebuilds after publish/update events."
 msgstr "Кеш перебудовується після подій публікації або оновлення."
 
-#: inc/Admin.php:723
+#: inc/Admin.php:695
 msgid "Manual"
 msgstr "Вручну"
 
-#: inc/Admin.php:723
+#: inc/Admin.php:695
 msgid "Auto"
 msgstr "Авто"
 
-#: inc/Admin.php:727
+#: inc/Admin.php:699
 msgid "Noindex headers"
 msgstr "Заголовки noindex"
 
-#: inc/Admin.php:728 inc/Admin.php:742 inc/Admin.php:1745
+#: inc/Admin.php:700
+#: inc/Admin.php:714
+#: inc/Admin.php:1780
 msgid "Configured"
 msgstr "Налаштовано"
 
-#: inc/Admin.php:728 inc/Admin.php:735 inc/Admin.php:1731 inc/Admin.php:1738
+#: inc/Admin.php:700
+#: inc/Admin.php:707
+#: inc/Admin.php:1766
+#: inc/Admin.php:1773
 msgid "Indexable"
 msgstr "Можна індексувати"
 
 #. translators: 1: Markdown endpoint indexability, 2: llms.txt indexability.
-#: inc/Admin.php:731
+#: inc/Admin.php:703
 #, php-format
 msgid "Markdown: %1$s. llms.txt: %2$s."
 msgstr "Markdown: %1$s. llms.txt: %2$s."
 
-#: inc/Admin.php:732 inc/Admin.php:733
+#: inc/Admin.php:704
+#: inc/Admin.php:705
 msgid "noindex"
 msgstr "noindex"
 
-#: inc/Admin.php:732 inc/Admin.php:733
+#: inc/Admin.php:704
+#: inc/Admin.php:705
 msgid "indexable"
 msgstr "можна індексувати"
 
-#: inc/Admin.php:735 inc/Admin.php:1731 inc/Admin.php:1738
+#: inc/Admin.php:707
+#: inc/Admin.php:1766
+#: inc/Admin.php:1773
 msgid "Noindex"
 msgstr "Noindex"
 
-#: inc/Admin.php:741
+#: inc/Admin.php:713
 msgid "Used as the sitemap reference in generated llms.txt."
 msgstr "Використовується як посилання на sitemap у згенерованому llms.txt."
 
-#: inc/Admin.php:749
+#: inc/Admin.php:721
 msgid "llms.txt URL"
 msgstr "URL llms.txt"
 
-#: inc/Admin.php:752
+#: inc/Admin.php:724
 msgid "Copy"
 msgstr "Скопіювати"
 
-#: inc/Admin.php:767
+#: inc/Admin.php:739
 msgid "Configure per-item .md endpoints and their indexing behavior."
 msgstr "Налаштуйте .md-endpointи для окремих матеріалів та їхню поведінку індексації."
 
-#: inc/Admin.php:775
+#: inc/Admin.php:747
 msgid "Current pattern"
 msgstr "Поточний шаблон"
 
-#: inc/Admin.php:777
+#: inc/Admin.php:749
 msgid "Copy pattern"
 msgstr "Скопіювати шаблон"
 
-#: inc/Admin.php:791
+#: inc/Admin.php:763
 msgid "Choose which public content types are exported and listed for AI readers."
 msgstr "Оберіть, які публічні типи контенту експортуються і відображаються для AI-читачів."
 
-#: inc/Admin.php:806
+#: inc/Admin.php:778
 msgid "Exclude individual items from llms.txt and Markdown exports without changing their WordPress visibility."
 msgstr "Виключайте окремі матеріали з llms.txt і експорту Markdown, не змінюючи їхню видимість у WordPress."
 
-#: inc/Admin.php:821
+#: inc/Admin.php:793
 msgid "Control the public llms.txt index, content density, and generated helper sections."
 msgstr "Керуйте публічним індексом llms.txt, щільністю контенту і згенерованими допоміжними розділами."
 
-#: inc/Admin.php:832
+#: inc/Admin.php:805
 msgid "Custom Markdown block"
 msgstr "Користувацький блок Markdown"
 
-#: inc/Admin.php:899
+#: inc/Admin.php:876
 msgid "Generated preview"
 msgstr "Згенерований попередній перегляд"
 
-#: inc/Admin.php:900
+#: inc/Admin.php:877
 msgid "Preview uses saved settings and never updates the cache."
 msgstr "Попередній перегляд використовує збережені налаштування і ніколи не оновлює кеш."
 
-#: inc/Admin.php:903
+#: inc/Admin.php:880
 msgid "Load / refresh preview"
 msgstr "Завантажити/оновити попередній перегляд"
 
-#: inc/Admin.php:904
+#: inc/Admin.php:881
 msgid "Copy content"
 msgstr "Скопіювати вміст"
 
-#: inc/Admin.php:908
+#: inc/Admin.php:885
 msgid "Preview uses saved settings. Save changes to preview edits."
 msgstr "Попередній перегляд використовує збережені налаштування. Збережіть зміни, щоб переглянути редагування."
 
-#: inc/Admin.php:910
+#: inc/Admin.php:887
 msgid "Load the preview to inspect generated llms.txt content."
 msgstr "Завантажте попередній перегляд, щоб перевірити згенерований вміст llms.txt."
 
-#: inc/Admin.php:924
+#: inc/Admin.php:901
 msgid "Override the site-level metadata used in generated Markdown and llms.txt output."
 msgstr "Перевизначте метадані сайту, що використовуються у згенерованому Markdown і llms.txt."
 
-#: inc/Admin.php:941
+#: inc/Admin.php:918
 msgid "Review indexability and crawler policy decisions. This plugin never edits robots.txt automatically."
 msgstr "Перевірте індексованість і рішення щодо політики краулерів. Плагін ніколи не редагує robots.txt автоматично."
 
-#: inc/Admin.php:956
+#: inc/Admin.php:933
 msgid "Run manual actions that are separate from settings save."
 msgstr "Запускайте ручні дії окремо від збереження налаштувань."
 
-#: inc/Admin.php:1195
+#: inc/Admin.php:1208
 msgid "Copied to clipboard."
 msgstr "Скопійовано в буфер обміну."
 
-#: inc/Admin.php:1196
+#: inc/Admin.php:1209
 msgid "Copy failed. Select and copy manually."
 msgstr "Не вдалося скопіювати. Виділіть і скопіюйте вручну."
 
-#: inc/Admin.php:1197
+#: inc/Admin.php:1210
 msgid "Generating preview…"
 msgstr "Генерація попереднього перегляду…"
 
-#: inc/Admin.php:1198
+#: inc/Admin.php:1211
 msgid "Preview generated."
 msgstr "Попередній перегляд згенеровано."
 
-#: inc/Admin.php:1199
+#: inc/Admin.php:1212
 msgid "Preview failed, please try again."
 msgstr "Не вдалося сформувати попередній перегляд, спробуйте ще раз."
 
-#: inc/Admin.php:1200
+#: inc/Admin.php:1213
 msgid "llms.txt is disabled in saved settings."
 msgstr "llms.txt вимкнено у збережених налаштуваннях."
 
-#: inc/Admin.php:1201
+#: inc/Admin.php:1214
 msgid "Preview was truncated for display."
 msgstr "Попередній перегляд скорочено для відображення."
 
-#: inc/Admin.php:1206 inc/Admin.php:1258
+#: inc/Admin.php:1219
+#: inc/Admin.php:1272
 msgid "Unsaved changes"
 msgstr "Незбережені зміни"
 
-#: inc/Admin.php:1210 inc/Admin.php:1855
+#: inc/Admin.php:1223
+#: inc/Admin.php:1890
 msgid "Exclusions changed. Save settings to apply."
 msgstr "Виключення змінено. Збережіть налаштування, щоб застосувати їх."
 
-#: inc/Admin.php:1211 inc/Admin.php:1889
+#: inc/Admin.php:1224
+#: inc/Admin.php:1924
 msgid "Clear this type"
 msgstr "Очистити цей тип"
 
-#: inc/Admin.php:1260
+#: inc/Admin.php:1274
 msgid "Discard changes"
 msgstr "Скасувати зміни"
 
-#: inc/Admin.php:1582
+#: inc/Admin.php:1609
 msgid "Included"
 msgstr "Увімкнено"
 
-#: inc/Admin.php:1730
+#: inc/Admin.php:1765
 msgid "Search visibility"
 msgstr "Видимість у пошуку"
 
-#: inc/Admin.php:1733
+#: inc/Admin.php:1768
 msgid "The llms.txt noindex header controls whether search engines should index the file itself."
 msgstr "Заголовок noindex для llms.txt визначає, чи мають пошукові системи індексувати сам файл."
 
-#: inc/Admin.php:1740
+#: inc/Admin.php:1775
 msgid "Markdown endpoint headers are separate from normal WordPress post visibility."
 msgstr "Заголовки Markdown-endpointів відокремлені від звичайної видимості записів WordPress."
 
-#: inc/Admin.php:1748
+#: inc/Admin.php:1783
 msgid "Open sitemap"
 msgstr "Відкрити sitemap"
 
-#: inc/Admin.php:1752
+#: inc/Admin.php:1787
 msgid "robots.txt"
 msgstr "robots.txt"
 
-#: inc/Admin.php:1753
+#: inc/Admin.php:1788
 msgid "Manual policy"
 msgstr "Ручна політика"
 
-#: inc/Admin.php:1755
+#: inc/Admin.php:1790
 msgid "LLM Friendly does not edit robots.txt automatically."
 msgstr "LLM Friendly не редагує robots.txt автоматично."
 
-#: inc/Admin.php:1756
+#: inc/Admin.php:1791
 msgid "Open robots.txt"
 msgstr "Відкрити robots.txt"
 
-#: inc/Admin.php:1207
+#: inc/Admin.php:1220
 msgid "Saving settings..."
 msgstr "Збереження налаштувань..."
 
-#: inc/Admin.php:1208 inc/Admin.php:1462
+#: inc/Admin.php:1221
+#: inc/Admin.php:1489
 msgid "Settings saved."
 msgstr "Налаштування збережено."
 
-#: inc/Admin.php:1209
+#: inc/Admin.php:1222
+#: inc/Admin.php:1484
 msgid "Settings could not be saved. Please try again."
 msgstr "Не вдалося зберегти налаштування. Спробуйте ще раз."
 
-#: inc/Admin.php:1454
+#: inc/Admin.php:1478
 msgid "Settings payload is missing."
 msgstr "Дані налаштувань відсутні."
 
-#: inc/Admin.php:1763
+#: inc/Admin.php:1798
 msgid "OAI-SearchBot: ChatGPT Search"
 msgstr "OAI-SearchBot: пошук ChatGPT"
 
-#: inc/Admin.php:1764
+#: inc/Admin.php:1799
 msgid "Allow OAI-SearchBot when you want eligible pages to appear in ChatGPT search answers. This is independent from GPTBot training policy."
 msgstr "Дозвольте OAI-SearchBot, якщо хочете, щоб придатні сторінки з'являлися у відповідях пошуку ChatGPT. Це не залежить від політики навчання GPTBot."
 
-#: inc/Admin.php:1765
+#: inc/Admin.php:1800
 msgid "Example: allow ChatGPT Search"
 msgstr "Приклад: дозволити пошук ChatGPT"
 
-#: inc/Admin.php:1768 inc/Admin.php:1776 inc/Admin.php:1784
+#: inc/Admin.php:1803
+#: inc/Admin.php:1811
+#: inc/Admin.php:1819
 msgid "OpenAI crawler documentation"
 msgstr "Документація щодо краулерів OpenAI"
 
-#: inc/Admin.php:1771
+#: inc/Admin.php:1806
 msgid "GPTBot: OpenAI training"
 msgstr "GPTBot: навчання OpenAI"
 
-#: inc/Admin.php:1772
+#: inc/Admin.php:1807
 msgid "Use GPTBot separately when deciding whether crawled content may be used to train OpenAI generative AI foundation models."
 msgstr "Налаштовуйте GPTBot окремо, коли вирішуєте, чи можна використовувати просканований контент для навчання базових генеративних AI-моделей OpenAI."
 
-#: inc/Admin.php:1773
+#: inc/Admin.php:1808
 msgid "Example: block OpenAI training"
 msgstr "Приклад: заблокувати навчання OpenAI"
 
-#: inc/Admin.php:1787
+#: inc/Admin.php:1822
 msgid "Googlebot: Search and AI features"
 msgstr "Googlebot: пошук і AI-функції"
 
-#: inc/Admin.php:1789
+#: inc/Admin.php:1824
 msgid "Example: allow Google Search crawling"
 msgstr "Приклад: дозволити сканування Google Search"
 
-#: inc/Admin.php:1792
+#: inc/Admin.php:1827
 msgid "Google AI feature guidance"
 msgstr "Рекомендації щодо AI-функцій Google"
 
-#: inc/Admin.php:1795
+#: inc/Admin.php:1830
 msgid "Google-Extended: Gemini training and grounding"
 msgstr "Google-Extended: навчання та grounding Gemini"
 
-#: inc/Admin.php:1796
+#: inc/Admin.php:1831
 msgid "Use Google-Extended to limit training future Gemini models and grounding in some Google AI systems outside Search. Google says this token does not affect Search inclusion or ranking."
 msgstr "Використовуйте Google-Extended, щоб обмежити навчання майбутніх моделей Gemini та grounding у деяких AI-системах Google поза Пошуком. Google зазначає, що цей токен не впливає на потрапляння в Пошук або ранжування."
 
-#: inc/Admin.php:1797
+#: inc/Admin.php:1832
 msgid "Example: block Google-Extended"
 msgstr "Приклад: заблокувати Google-Extended"
 
-#: inc/Admin.php:1800
+#: inc/Admin.php:1835
 msgid "Google-Extended documentation"
 msgstr "Документація Google-Extended"
 
-#: inc/Admin.php:1806
+#: inc/Admin.php:1841
 msgid "Crawler policy examples"
 msgstr "Приклади політики для краулерів"
 
-#: inc/Admin.php:1807
+#: inc/Admin.php:1842
 msgid "Use these snippets as starting points for manual robots.txt edits. Combine them with your own private paths, CDN rules, and legal/content policy."
 msgstr "Використовуйте ці фрагменти як стартову точку для ручного редагування robots.txt. Поєднуйте їх із власними приватними шляхами, правилами CDN та юридичною/контентною політикою."
 
-#: inc/Admin.php:1817
+#: inc/Admin.php:1852
 msgid "robots.txt syntax guide"
 msgstr "Посібник із синтаксису robots.txt"
 
@@ -870,396 +945,427 @@ msgstr "Посібник із синтаксису robots.txt"
 msgid "Enable Markdown content negotiation"
 msgstr "Увімкнути узгодження вмісту Markdown"
 
-#: inc/Admin.php:1522
+#: inc/Admin.php:1549
 msgid "Serve Markdown when a client explicitly requests it"
 msgstr "Віддавати Markdown, коли клієнт явно його запитує"
 
-#: inc/Admin.php:1523
+#: inc/Admin.php:1550
 msgid "Adds support for Accept: text/markdown on public singular URLs. Keep this disabled unless page caches and CDNs respect Vary: Accept."
 msgstr "Додає підтримку Accept: text/markdown для публічних URL окремих матеріалів. Не вмикайте цю функцію, якщо кеші сторінок і CDN не враховують Vary: Accept."
 
-#: inc/Admin.php:1779
+#: inc/Admin.php:1814
 msgid "ChatGPT-User: user-requested access"
 msgstr "ChatGPT-User: доступ на запит користувача"
 
-#: inc/Admin.php:1780
+#: inc/Admin.php:1815
 msgid "ChatGPT-User is used for user-initiated requests in ChatGPT. OpenAI says robots.txt rules may not apply to these requests, so do not treat it as an automatic crawler policy."
 msgstr "ChatGPT-User використовується для запитів, ініційованих користувачем у ChatGPT. За даними OpenAI, правила robots.txt можуть не застосовуватися до таких запитів, тому не вважайте його політикою автоматичного краулера."
 
-#: inc/Admin.php:1788
+#: inc/Admin.php:1823
 msgid "Google says llms.txt and Markdown are not specially used for AI Overviews or AI Mode. Normal Search crawling, indexing, and snippet eligibility still apply."
 msgstr "За заявою Google, llms.txt і Markdown не використовуються спеціально для AI Overviews або AI Mode. Як і раніше, діють звичайні правила сканування, індексації та допуску сніпетів у Пошуку."
 
-#: inc/Admin.php:1808
+#: inc/Admin.php:1843
 msgid "Discovery, search indexing, crawler access, and AI training or licensing permissions are separate controls. llms.txt and Markdown exports do not grant usage rights."
 msgstr "Виявлення вмісту, пошукова індексація, доступ краулерів і дозволи на навчання AI або ліцензування — це окремі механізми. llms.txt та експорт Markdown не надають прав на використання."
 
-#: inc/Admin.php:1481
+#: inc/Admin.php:1508
 msgid "llms.txt regeneration could not be completed. Please try again."
 msgstr "Не вдалося оновити llms.txt. Спробуйте ще раз."
 
-#: inc/Admin.php:772
+#: inc/Admin.php:744
 msgid "Content processing"
 msgstr "Обробка вмісту"
 
-#: inc/Admin.php:772
+#: inc/Admin.php:744
 msgid "Enhanced"
 msgstr "Розширена обробка"
 
-#: inc/Admin.php:825
+#: inc/Admin.php:797
 msgid "Index structure"
 msgstr "Структура покажчика"
 
-#: inc/Admin.php:825
+#: inc/Admin.php:797
 msgid "Structured catalog"
 msgstr "Структурований каталог"
 
-#: inc/Admin.php:843
+#: inc/Admin.php:816
 msgid "Legacy (default)"
 msgstr "Попередній режим (типово)"
 
-#: inc/Admin.php:845
+#: inc/Admin.php:818
 msgid "Opt in separately. Switching back preserves your new settings and manual content."
 msgstr "Кожен режим вмикається окремо. Повернення до попереднього режиму зберігає нові налаштування та доданий вручну вміст."
 
-#: inc/Admin.php:851 inc/Catalog.php:247 inc/Catalog.php:249 inc/Llms.php:673
+#: inc/Admin.php:824
+#: inc/Catalog.php:305
+#: inc/Catalog.php:307
+#: inc/Llms.php:643
 msgid "Pinned content"
 msgstr "Закріплені матеріали"
 
-#: inc/Admin.php:852
+#: inc/Admin.php:825
 msgid "Choose up to 100 public items and arrange their order. The first 10 appear in the short map; the full list has its own index. Legacy Essential links remain separate."
 msgstr "Виберіть до 100 загальнодоступних матеріалів і задайте їхній порядок. Перші 10 з’являться в короткій карті; повний список матиме окремий покажчик. Попередні важливі посилання зберігаються окремо."
 
-#: inc/Admin.php:858 inc/Admin.php:1138
+#: inc/Admin.php:835
+#: inc/Admin.php:1151
 msgid "Move up"
 msgstr "Перемістити вище"
 
-#: inc/Admin.php:858 inc/Admin.php:1139
+#: inc/Admin.php:835
+#: inc/Admin.php:1152
 msgid "Move down"
 msgstr "Перемістити нижче"
 
-#: inc/Admin.php:858 inc/Admin.php:1140
+#: inc/Admin.php:835
+#: inc/Admin.php:1153
 msgid "Remove"
 msgstr "Прибрати"
 
-#: inc/Admin.php:860
+#: inc/Admin.php:837
 msgid "Content type"
 msgstr "Тип матеріалу"
 
-#: inc/Admin.php:866
+#: inc/Admin.php:843
 msgid "Search content"
 msgstr "Пошук матеріалів"
 
-#: inc/Admin.php:866
+#: inc/Admin.php:843
 msgid "Search"
 msgstr "Знайти"
 
-#: inc/Admin.php:867
+#: inc/Admin.php:844
 msgid "Catalog topics"
 msgstr "Теми каталогу"
 
-#: inc/Admin.php:880
+#: inc/Admin.php:857
 msgid "Topics are built in background batches. Detailed indexes update automatically, including when the root index uses manual regeneration."
 msgstr "Теми формуються у фоні невеликими порціями. Докладні покажчики оновлюються автоматично, зокрема за ручного оновлення кореневого файлу."
 
-#: inc/Admin.php:884
+#: inc/Admin.php:861
 msgid "Compare modes before saving"
 msgstr "Порівняти режими перед збереженням"
 
-#: inc/Admin.php:885
+#: inc/Admin.php:862
 msgid "Uses the current form values. Comparison does not save settings, refresh caches, or change public URLs."
 msgstr "Використовуються поточні значення форми. Порівняння не зберігає налаштування, не оновлює кеш і не змінює публічні адреси."
 
-#: inc/Admin.php:886
+#: inc/Admin.php:863
 msgid "Optional item ID for Markdown comparison"
 msgstr "ID матеріалу для порівняння Markdown (необов’язково)"
 
-#: inc/Admin.php:886
+#: inc/Admin.php:863
 msgid "Compare"
 msgstr "Порівняти"
 
-#: inc/Admin.php:887
+#: inc/Admin.php:864
 msgid "Legacy output"
 msgstr "Результат попереднього режиму"
 
-#: inc/Admin.php:887
+#: inc/Admin.php:864
 msgid "Selected modes"
 msgstr "Вибрані режими"
 
-#: inc/Admin.php:964
+#: inc/Admin.php:941
 msgid "Diagnostics and coverage"
 msgstr "Діагностика та охоплення матеріалів"
 
-#: inc/Admin.php:965
+#: inc/Admin.php:942
 msgid "Checks saved settings and public HTTP responses. Coverage scans 100 published, password-free candidates per batch and can be continued later."
 msgstr "Перевіряються збережені налаштування та публічні HTTP-відповіді. За один прохід обробляються до 100 опублікованих матеріалів без пароля. Перевірку охоплення можна продовжити пізніше."
 
-#: inc/Admin.php:966
+#: inc/Admin.php:943
 msgid "Optional item ID"
 msgstr "ID матеріалу (необов’язково)"
 
-#: inc/Admin.php:966
+#: inc/Admin.php:943
 msgid "Check availability"
 msgstr "Перевірити доступність"
 
-#: inc/Admin.php:966
+#: inc/Admin.php:943
 msgid "Start coverage scan"
 msgstr "Почати перевірку охоплення"
 
-#: inc/Admin.php:966
+#: inc/Admin.php:943
 msgid "Continue scan"
 msgstr "Продовжити перевірку"
 
-#: inc/Admin.php:967
+#: inc/Admin.php:944
 msgid "Technical details"
 msgstr "Технічні відомості"
 
-#: inc/Admin.php:1133
+#: inc/Admin.php:1146
 msgid "Working…"
 msgstr "Виконується…"
 
-#: inc/Admin.php:1134
+#: inc/Admin.php:1147
 msgid "Completed."
 msgstr "Готово."
 
-#: inc/Admin.php:1135
+#: inc/Admin.php:1148
 msgid "The check failed. Your settings are unchanged. Try again."
 msgstr "Не вдалося виконати перевірку. Налаштування не змінено. Спробуйте ще раз."
 
-#: inc/Admin.php:1136
+#: inc/Admin.php:1149
 msgid "Pin item"
 msgstr "Закріпити"
 
-#: inc/Admin.php:1137
+#: inc/Admin.php:1150
 msgid "Up to 100 items can be pinned."
 msgstr "Можна закріпити до 100 матеріалів."
 
-#: inc/Admin.php:1141
+#: inc/Admin.php:1154
 msgid "The root index is large. Shorten custom notes or manual links if a compact map is needed."
 msgstr "Кореневий файл вийшов великим. Для короткої карти скоротіть свої нотатки або додані вручну посилання."
 
-#: inc/Admin.php:1142
+#: inc/Admin.php:1155
 msgid "Available"
 msgstr "Доступно"
 
-#: inc/Admin.php:1143
+#: inc/Admin.php:1156
 msgid "Failed"
 msgstr "Помилка перевірки"
 
-#: inc/Admin.php:1144
+#: inc/Admin.php:1157
 msgid "Unable to check"
 msgstr "Перевірка недоступна"
 
-#: inc/Admin.php:1145
+#: inc/Admin.php:1158
 msgid "Exportable"
 msgstr "Доступний для експорту"
 
-#: inc/Admin.php:1146
+#: inc/Admin.php:1159
 msgid "Not exportable"
 msgstr "Недоступний для експорту"
 
-#: inc/Admin.php:1147
+#: inc/Admin.php:1160
 msgid "Exportable, but absent from the short map."
 msgstr "Доступний для експорту, але відсутній у короткій карті."
 
-#. translators: 1: scanned count, 2: exportable count, 3: short map count, 4:
-#. scan status.
-#: inc/Admin.php:1149
+#. translators: 1: scanned count, 2: exportable count, 3: short map count, 4: scan status.
+#: inc/Admin.php:1162
 #, php-format
 msgid "Scanned: %1$s. Exportable: %2$s. In short map: %3$s. Status: %4$s."
 msgstr "Перевірено: %1$s. Доступно для експорту: %2$s. У короткій карті: %3$s. Стан: %4$s."
 
-#: inc/Admin.php:1150
+#: inc/Admin.php:1163
 msgid "Description source"
 msgstr "Джерело опису"
 
-#: inc/Admin.php:1154
+#: inc/Admin.php:1167
 msgid "Manual Markdown"
 msgstr "Ручна версія Markdown"
 
-#: inc/Admin.php:1155 inc/Admin.php:2022
+#: inc/Admin.php:1168
+#: inc/Admin.php:2057
 msgid "Custom description"
 msgstr "Власний опис"
 
-#: inc/Admin.php:1156 inc/Admin.php:2022
+#: inc/Admin.php:1169
+#: inc/Admin.php:2057
 msgid "SEO description"
 msgstr "SEO-опис"
 
-#: inc/Admin.php:1157 inc/Admin.php:2022
+#: inc/Admin.php:1170
+#: inc/Admin.php:2057
 msgid "Explicit excerpt"
 msgstr "Заданий уривок"
 
-#: inc/Admin.php:1158 inc/Admin.php:2022
+#: inc/Admin.php:1171
+#: inc/Admin.php:2057
 msgid "Content paragraph"
 msgstr "Абзац із вмісту"
 
-#: inc/Admin.php:1159 inc/Admin.php:2022
+#: inc/Admin.php:1172
+#: inc/Admin.php:2057
 msgid "No description"
 msgstr "Опис відсутній"
 
-#: inc/Admin.php:1160
+#: inc/Admin.php:1173
 msgid "Legacy extraction"
 msgstr "Попередній спосіб отримання"
 
-#: inc/Admin.php:1161
+#: inc/Admin.php:1174
 msgid "Automatic export"
 msgstr "Автоматичний експорт"
 
-#: inc/Admin.php:1162
+#: inc/Admin.php:1175
 msgid "Reviewed against current source"
 msgstr "Звірена з поточним джерелом"
 
-#: inc/Admin.php:1163
+#: inc/Admin.php:1176
 msgid "Source changed; review needed"
 msgstr "Джерело змінилося — потрібна перевірка"
 
-#: inc/Admin.php:1164
+#: inc/Admin.php:1177
 msgid "Existing override; source not confirmed"
 msgstr "Наявна ручна версія; звірку не підтверджено"
 
-#: inc/Admin.php:1165
+#: inc/Admin.php:1178
 msgid "Complete"
 msgstr "Завершена"
 
-#: inc/Admin.php:1166
+#: inc/Admin.php:1179
 msgid "In progress"
 msgstr "Виконується"
 
-#: inc/Admin.php:1167
+#: inc/Admin.php:1180
 msgid "Content changed; restart needed"
 msgstr "Матеріали змінилися — почніть перевірку знову"
 
-#: inc/Admin.php:1168
+#: inc/Admin.php:1181
 msgid "Not started"
 msgstr "Не розпочата"
 
-#: inc/Admin.php:1169
+#: inc/Admin.php:1182
 msgid "No meaningful paragraph was found for a description."
 msgstr "Не знайдено змістовного абзацу для опису."
 
-#: inc/Admin.php:1170
+#: inc/Admin.php:1183
 msgid "The exported body is empty."
 msgstr "Експортований вміст порожній."
 
-#: inc/Admin.php:1171
+#: inc/Admin.php:1184
 msgid "A shortcode needs review; it was not expanded for analysis."
 msgstr "Шорткод потребує перевірки: під час аналізу він не виконувався."
 
-#: inc/Admin.php:1172
+#: inc/Admin.php:1185
 msgid "An unsupported block needs review."
 msgstr "Непідтримуваний блок потребує перевірки."
 
-#: inc/Admin.php:1173
+#: inc/Admin.php:1186
 msgid "An unresolved SEO template was skipped."
 msgstr "Пропущено SEO-шаблон із нерозкритими змінними."
 
-#: inc/Admin.php:1174
+#: inc/Admin.php:1187
 msgid "SEO metadata could not be read through its API."
 msgstr "Не вдалося прочитати SEO-метадані через API."
 
-#: inc/Admin.php:1175
+#: inc/Admin.php:1188
 msgid "A complex table was kept as safe HTML to preserve its spans."
 msgstr "Складну таблицю збережено в безпечному HTML, щоб зберегти об’єднані комірки."
 
-#: inc/Admin.php:1176
+#: inc/Admin.php:1189
 msgid "A reusable block is hidden, unavailable or recursive."
 msgstr "Блок для повторного використання прихований, недоступний або містить циклічне посилання."
 
-#: inc/Admin.php:1177
+#: inc/Admin.php:1190
 msgid "Nested blocks exceeded the conversion depth limit."
 msgstr "Вкладеність блоків перевищила межу перетворення."
 
-#: inc/Admin.php:1178
+#: inc/Admin.php:1191
 msgid "The block conversion limit was reached."
 msgstr "Досягнуто межі кількості блоків для перетворення."
 
-#: inc/Admin.php:1179
+#: inc/Admin.php:1192
 msgid "Preview was shortened for display."
 msgstr "Попередній перегляд скорочено для відображення."
 
-#: inc/Admin.php:1405
+#: inc/Admin.php:1428
 msgid "Select an exported type and enter at least two characters."
 msgstr "Виберіть тип для експорту та введіть щонайменше два символи."
 
-#: inc/Admin.php:2018
+#: inc/Admin.php:2053
 msgid "The source content changed after this Markdown override was saved. Review the manual version."
 msgstr "Вихідний вміст змінився після збереження ручної версії Markdown. Перевірте цю версію."
 
-#: inc/Admin.php:2018
+#: inc/Admin.php:2053
 msgid "This existing override has no source fingerprint. Review and confirm it if it still matches the source."
 msgstr "Для цієї ручної версії немає збереженого відбитка джерела. Перевірте й підтвердьте її, якщо вона досі відповідає вихідному вмісту."
 
 #. translators: %s: human-readable description source.
-#: inc/Admin.php:2024
+#: inc/Admin.php:2059
 #, php-format
 msgid "Description source: %s"
 msgstr "Джерело опису: %s"
 
-#: inc/Admin.php:2037
+#: inc/Admin.php:2069
 msgid "I reviewed this override against the current source."
 msgstr "Я звірив(ла) цю ручну версію з поточним джерелом."
 
 #. translators: %s: modification date in YYYY-MM-DD format.
-#: inc/Catalog.php:170
+#: inc/Catalog.php:197
 #, php-format
 msgid "Updated %s."
 msgstr "Оновлено %s."
 
 #. translators: %s: canonical URL of the source page.
-#: inc/Catalog.php:173
+#: inc/Catalog.php:200
 #, php-format
 msgid "Canonical URL: %s"
 msgstr "Канонічний URL: %s"
 
-#: inc/Admin.php:1153 inc/Catalog.php:239 inc/Catalog.php:301 inc/Llms.php:644
+#: inc/Admin.php:1166
+#: inc/Catalog.php:297
+#: inc/Catalog.php:348
+#: inc/Llms.php:621
 msgid "Content catalog"
 msgstr "Каталог матеріалів"
 
-#: inc/Catalog.php:268 inc/Llms.php:697
+#: inc/Catalog.php:330
+#: inc/Llms.php:668
 msgid "All content in this type"
 msgstr "Усі матеріали цього типу"
 
-#: inc/Catalog.php:268
+#: inc/Catalog.php:330
 msgid "Topic catalog is being built."
 msgstr "Каталог тем формується."
 
-#: inc/Catalog.php:299
+#: inc/Catalog.php:346
 msgid "Next page"
 msgstr "Наступна сторінка"
 
-#: inc/Catalog.php:310
+#: inc/Catalog.php:357
 msgid "Public content selected for LLM access."
 msgstr "Загальнодоступні матеріали, вибрані для доступу LLM."
 
-#: inc/Catalog.php:310
+#: inc/Catalog.php:357
 msgid "Links"
 msgstr "Посилання"
 
-#: inc/Diagnostics.php:94
+#: inc/Diagnostics.php:124
 msgid "The generated URL is outside this site."
 msgstr "Сформований URL перебуває за межами цього сайту."
 
-#: inc/Diagnostics.php:98
+#: inc/Diagnostics.php:128
 msgid "The site could not complete the HTTP check."
 msgstr "Сайт не зміг виконати HTTP-перевірку."
 
-#: inc/Llms.php:644
+#: inc/Llms.php:621
 msgid "All selected public content, with topic indexes and pagination."
 msgstr "Усі вибрані загальнодоступні матеріали з тематичними покажчиками та посторінковим переглядом."
 
-#: inc/Admin.php:827
+#: inc/Admin.php:799
 msgid "Item count and excerpt controls below apply to legacy mode. Structured mode lists up to five recently modified items per type with descriptions."
 msgstr "Налаштування кількості записів і уривків нижче стосуються попереднього режиму. Структурований режим показує до п’яти нещодавно змінених матеріалів кожного типу з описами."
 
-#: inc/Plugin.php
+#: inc/Plugin.php:320
 msgid "Gone"
 msgstr "Матеріал знято з публікації"
 
-#: inc/Admin.php:294
-#: inc/Admin.php:319
+#: inc/Admin.php:303
+#: inc/Admin.php:328
 msgid "Select at least one post type to export."
 msgstr "Виберіть принаймні один тип записів для експорту."
 
-#: inc/Admin.php:1018
+#: inc/Admin.php:1062
 msgid "Unavailable item"
 msgstr "Недоступний елемент"
+
+#: inc/Admin.php:209
+msgid "Show language labels"
+msgstr "Показувати мовні позначки"
+
+#: inc/Admin.php:407
+#: inc/Admin.php:972
+msgid "Integrations"
+msgstr "Інтеграції"
+
+#: inc/Admin.php:1698
+msgid "Show language labels in llms.txt and catalogs"
+msgstr "Показувати мовні позначки в llms.txt і каталогах"
+
+#: inc/Admin.php:1699
+msgid "Use the site language unless a language provider supplies a tag for each item."
+msgstr "За замовчуванням використовується мова сайту. Підключена інтеграція може вказати мову кожного матеріалу."

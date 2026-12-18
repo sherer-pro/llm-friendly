@@ -113,15 +113,135 @@ final class Options {
 		}
 		$defaults = $this->defaults();
 		$saved    = get_option( self::OPTION_KEY, array() );
-
-		if ( ! is_array( $saved ) ) {
-			$saved = array();
-		}
-
+		$saved    = is_array( $saved ) ? $saved : array();
 		// Pre-snapshot releases embedded a generated document in user settings.
 		// Ignore it on read and let the next normal settings save retire those fields.
 		unset( $saved['llms_cache'], $saved['llms_cache_ts'], $saved['llms_cache_rev'], $saved['llms_cache_hash'], $saved['llms_cache_settings_hash'] );
-		return array_merge( $defaults, $saved );
+		$opt = array_merge( $defaults, $saved );
+		$opt['extensions'] = $this->extension_values( (array) $opt['extensions'] );
+		return $opt;
+	}
+
+	/**
+	 * Providers register plain, translated labels and checkbox defaults.
+	 * Registration also runs outside wp-admin (for public output and previews).
+	 */
+	public static function settings_sections(): array {
+		$registered = apply_filters( 'llmf_settings_sections', array() );
+		$sections = array();
+		foreach ( is_array( $registered ) ? $registered : array() as $id => $section ) {
+			if ( ! self::valid_key( $id ) || ! is_array( $section ) || ! is_array( $section['fields'] ?? null ) ) {
+				continue;
+			}
+			$title = self::label( $section['title'] ?? null );
+			$fields = array();
+			foreach ( $section['fields'] as $name => $field ) {
+				if ( ! self::valid_key( $name ) || ! is_array( $field ) || 'checkbox' !== ( $field['type'] ?? '' ) ) {
+					continue;
+				}
+				$label = self::label( $field['label'] ?? null );
+				if ( $label !== '' ) {
+					$fields[ $name ] = array(
+						'type'        => 'checkbox',
+						'label'       => $label,
+						'description' => self::label( $field['description'] ?? null ),
+						'default'     => (int) in_array( $field['default'] ?? false, array( true, 1, '1' ), true ),
+					);
+				}
+			}
+			if ( $title !== '' && $fields ) {
+				$sections[ $id ] = array(
+					'title'       => $title,
+					'description' => self::label( $section['description'] ?? null ),
+					'order'       => is_int( $section['order'] ?? null ) ? $section['order'] : 100,
+					'fields'      => $fields,
+				);
+			}
+		}
+		uksort( $sections, static function ( $a, $b ) use ( $sections ) {
+			return ( $sections[ $a ]['order'] <=> $sections[ $b ]['order'] ) ?: strcmp( $a, $b );
+		} );
+		return $sections;
+	}
+
+	private static function valid_key( $key ): bool {
+		return is_string( $key ) && 1 === preg_match( '/^[a-z][a-z0-9_-]{0,63}$/D', $key );
+	}
+
+	private static function label( $label ): string {
+		return is_string( $label ) ? sanitize_text_field( $label ) : '';
+	}
+
+	/** Merge only known fields. Inactive providers keep their previously saved settings. */
+	private function extension_values( array $saved, array $input = array() ): array {
+		foreach ( self::settings_sections() as $id => $section ) {
+			$previous = $saved[ $id ] ?? array();
+			$saved[ $id ] = array();
+			foreach ( $section['fields'] as $key => $field ) {
+				$value = $input[ $id ][ $key ] ?? null;
+				if ( ! in_array( $value, array( '0', '1', 0, 1, false, true ), true ) ) {
+					$value = $previous[ $key ] ?? $field['default'];
+				}
+				$saved[ $id ][ $key ] = (int) in_array( $value, array( '1', 1, true ), true );
+			}
+		}
+		return $saved;
+	}
+
+	/** Source URL shared by generated indexes, Markdown metadata and its HTTP Link header. */
+	public function canonical_url( WP_Post $post, ?array $settings = null ): string {
+		$url = Markdown::url_destination( get_permalink( $post ), array( 'http', 'https' ), false );
+		$filtered = apply_filters( 'llmf_post_canonical_url', $url, $post, $settings ?? $this->get() );
+		if ( ! is_string( $filtered ) || $filtered === $url || preg_match( '/[<>\x00-\x1F\x7F]/', $filtered ) ) {
+			return $url;
+		}
+		$clean = Markdown::url_destination( $filtered, array( 'http', 'https' ), false );
+		return $clean !== '' && wp_parse_url( $clean, PHP_URL_HOST ) ? $clean : $url;
+	}
+
+	/** Providers can explain a denial in authenticated previews and diagnostics only. */
+	public function denial_warnings( WP_Post $post, string $context ): array {
+		$warnings = array( 'not_exportable' );
+		$reasons = apply_filters( 'llmf_export_denial_reasons', array(), $post, $context, $this->get() );
+		if ( is_array( $reasons ) ) {
+			foreach ( $reasons as $reason ) {
+				$reason = self::label( $reason );
+				if ( $reason !== '' && ! in_array( $reason, $warnings, true ) ) {
+					$warnings[] = $reason;
+				}
+			}
+		}
+		return $warnings;
+	}
+
+	/** Language tags are independent of whether the index displays them. */
+	public function post_language( WP_Post $post, array $opt ): string {
+		$default = sanitize_text_field( (string) get_bloginfo( 'language' ) );
+		$value = apply_filters( 'llmf_post_language', $default, $post, $opt );
+		$tag = is_string( $value ) ? str_replace( '_', '-', trim( $value ) ) : '';
+		return strlen( $tag ) <= 63 && preg_match( '/^(?:[a-z]{2,8}|[ix](?=-))(?:-[a-z0-9]{1,8})*$/iD', $tag ) ? $tag : $default;
+	}
+
+	public function index_title( WP_Post $post, string $title, array $opt ): string {
+		$language = ! empty( $opt['llms_show_language'] ) ? $this->post_language( $post, $opt ) : '';
+		return $language !== '' ? strtoupper( $language ) . ' · ' . $title : $title;
+	}
+
+	/** Only current providers can affect generated output. No callback output is published here. */
+	public function cache_context( string $surface, array $opt, ?WP_Post $post = null ): string {
+		$context = apply_filters( 'llmf_cache_context', array(), $surface, $post, $opt );
+		$extensions = array_intersect_key( $opt['extensions'] ?? array(), self::settings_sections() );
+		$values = array();
+		if ( $extensions ) {
+			$values['extensions'] = $extensions;
+		}
+		if ( is_array( $context ) && $context ) {
+			$values['providers'] = $context;
+		}
+		if ( $surface !== 'markdown' && ! empty( $opt['llms_show_language'] ) ) {
+			$values['labels'] = (string) get_bloginfo( 'language' );
+		}
+		return $values ? hash( 'sha256', (string) wp_json_encode( $values ) ) : '';
 	}
 
 	/**
@@ -172,8 +292,9 @@ final class Options {
 		}
 
 		$out = $prev;
+		$out['extensions'] = $this->extension_values( $prev['extensions'], is_array( $input['extensions'] ?? null ) ? $input['extensions'] : array() );
 
-		foreach ( array( 'enabled_markdown', 'enabled_llms_txt', 'enabled_content_negotiation', 'llms_send_noindex', 'md_send_noindex', 'llms_show_excerpt' ) as $key ) {
+		foreach ( array( 'enabled_markdown', 'enabled_llms_txt', 'enabled_content_negotiation', 'llms_send_noindex', 'md_send_noindex', 'llms_show_excerpt', 'llms_show_language' ) as $key ) {
 			$out[ $key ] = array_key_exists( $key, $input ) ? ( is_scalar( $input[ $key ] ) && ! empty( $input[ $key ] ) ? 1 : 0 ) : $prev[ $key ];
 		}
 		$out['llms_index_mode'] = isset( $input['llms_index_mode'] ) ? ( $input['llms_index_mode'] === 'structured' ? 'structured' : 'legacy' ) : $prev['llms_index_mode'];
@@ -310,6 +431,8 @@ final class Options {
 			'llms_custom_markdown' => '',
 			'llms_essential_links' => '',
 			'llms_show_excerpt' => 0,
+			'llms_show_language' => 0,
+			'extensions' => array(),
 			'excluded_posts'   => array(),
 		);
 	}
@@ -368,7 +491,7 @@ final class Options {
 			return false;
 		}
 
-		return (bool) apply_filters( 'llmf_can_export_post', true, $post, $context );
+		return (bool) apply_filters( 'llmf_can_export_post', true, $post, $context, $this->get() );
 	}
 
 	/**
@@ -637,7 +760,7 @@ final class Options {
 	public function index_url( WP_Post $post, ?bool &$uses_markdown = null ): string {
 		$url = $this->index_markdown_url( $post );
 		$uses_markdown = $url !== '';
-		return $uses_markdown ? $url : Markdown::url_destination( get_permalink( $post ), array( 'http', 'https' ), false );
+		return $uses_markdown ? $url : $this->canonical_url( $post );
 	}
 
 	/**

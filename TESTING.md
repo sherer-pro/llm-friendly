@@ -46,6 +46,15 @@ These tests use WordPress stubs to cover Markdown helper safety, settings saniti
 
 For conversion acceptance, parse the resulting Markdown with a CommonMark/GFM parser and compare list trees (item order/text, list type/start and parent), quote attribution and inline nodes with source HTML. An ordered child starting above 1 needs a blank line to prevent CommonMark treating its marker as paragraph text. Verify code samples become code nodes, links inside code remain links, and fragment-only references resolve to existing canonical HTML IDs from both HTTP responses and saved `.md` files. Keep public HTTP snapshots and temporary measurements in ignored local directories; do not run the database-writing WordPress suites without explicit authorization.
 
+`tests/extensions.php` covers opt-in language labels, two independent providers, malformed values, inactive settings, AJAX and ordinary form submission, unsaved snapshots, safe destinations and cache revision changes.
+
+### Language integration acceptance
+
+1. Open a site without providers. Check that Integrations is absent and generated titles remain unchanged. Enable labels and check the site language in both index modes and the detailed catalog.
+2. Register the example provider from README plus a language callback for two items. Use Compare modes, discard, then save with and without JavaScript. Check metadata, generated links and manual entries. Deactivate the provider, save a different setting and reactivate it to confirm that its switches survive.
+3. Warm the root, catalog and Markdown caches. Change only a provider revision and a linked destination. Check the refreshed Markdown through the direct `.md` route and content negotiation, inspect the root cache status, and resume the stale coverage scan. Check that manual overrides and media URLs remain unchanged.
+4. Deny a related item after warming the caches. Check that a direct request, index link, catalog entry and provider metadata no longer disclose it. Verify the same behavior through a server that forwards static-looking `.md` paths to WordPress.
+
 ## WordPress Integration Scenarios
 
 Verify in a local WordPress 6.0+ install with PHP 7.4+:
@@ -70,6 +79,9 @@ Verify in a local WordPress 6.0+ install with PHP 7.4+:
 - Conditional responses: negotiated and explicit `.md` responses return `304` for matching ETags; metadata-only changes are not hidden by `If-Modified-Since`.
 - Apache/FastCGI conditional responses: after a metadata-only update, an IMS-only request returns `200` with the new body and no Last-Modified header; an old ETag also returns `200`, while the current ETag returns `304`. Ordinary GET/HEAD responses retain Last-Modified.
 - Shared Markdown context: use a public Query Loop containing post titles/excerpts and synthetic private/password-protected records. Warm the Markdown cache first as an editor and then anonymously; neither result may contain protected content. Repeat with a valid post password cookie, and confirm the original user/cookie is restored after a render exception.
+- Check a canonical provider in both index modes and in the Markdown JSON and HTTP Link header. Check a malformed URL, a URL with user information, and a cross-origin canonical. Relative links and HTTP redirect targets must remain unchanged.
+- Compare a denied export in the authenticated diagnostics and in a public request. Provider reasons must stay in the dashboard. Verify that changing provider data updates cached output even when the post remains untouched.
+- Check a dynamic block, a skipped block nested inside a group, a figure with a disclosure inside and outside the caption, and a widget with JSON script data. Check both content profiles and a manual override.
 - Developer filters: verify `llmf_markdown_cache_ttl` changes Markdown transient lifetime and `llmf_debug_headers_enabled` adds the expected `X-LLMF-*` diagnostics to `/llms.txt` responses only when enabled.
 - AI crawler diagnostics: verify the settings page shows OAI-SearchBot, GPTBot, ChatGPT-User without a robots.txt snippet, Googlebot/Search AI features, Google-Extended, and the configured sitemap URL. Confirm the UI separates discovery, indexing, crawler access, and training/licensing permissions and does not modify `robots.txt` automatically.
 - Server routing: test pretty permalinks on Apache and Nginx, ensure `.md` and `/llms.txt` reach WordPress before static-file rules, and re-save Permalinks after endpoint/base-path changes.

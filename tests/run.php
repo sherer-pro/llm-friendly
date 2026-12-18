@@ -1090,4 +1090,5 @@ require __DIR__ . '/export-quality.php';
 require __DIR__ . '/settings-quality.php';
 require __DIR__ . '/catalog-quality.php';
 require __DIR__ . '/publication-quality.php';
+require __DIR__ . '/extensions.php';
 echo 'OK: ' . (int) $GLOBALS['llmf_tests_run'] . " assertions\n";

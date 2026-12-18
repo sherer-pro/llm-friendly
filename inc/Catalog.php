@@ -30,13 +30,16 @@ final class Catalog {
 		}
 	}
 
-	public function generation( bool $refresh = false ): string {
+	// The SQL lease compares the original token. Cache readers also need provider revisions.
+	public function generation( bool $refresh = false, ?string &$stored_generation = null ): string {
 		if ( $refresh && function_exists( 'wp_cache_delete' ) ) {
 			wp_cache_delete( 'llmf_catalog_generation', 'options' );
 			// A site can receive its first generation while this worker is still running.
 			wp_cache_delete( 'notoptions', 'options' );
 		}
-		return (string) get_option( 'llmf_catalog_generation', '0' );
+		$stored_generation = (string) get_option( 'llmf_catalog_generation', '0' );
+		$context = $this->options->cache_context( 'catalog', $this->options->get() );
+		return $context === '' ? $stored_generation : hash( 'sha256', $stored_generation . '|' . $context );
 	}
 
 	/** Only a worker or a topic index should load the potentially large projection. */
@@ -71,7 +74,7 @@ final class Catalog {
 	}
 
 	public function settings_changed( $old, $new ): void {
-		$keys = array( 'llms_index_mode', 'content_profile', 'enabled_llms_txt', 'enabled_markdown', 'base_path', 'post_types', 'excluded_posts', 'catalog_taxonomies', 'llms_pinned_ids', 'llms_recent_limit', 'llms_essential_links', 'llms_custom_markdown' );
+		$keys = array( 'llms_index_mode', 'content_profile', 'enabled_llms_txt', 'enabled_markdown', 'base_path', 'post_types', 'excluded_posts', 'catalog_taxonomies', 'llms_pinned_ids', 'llms_recent_limit', 'llms_essential_links', 'llms_custom_markdown', 'llms_show_language', 'extensions' );
 		foreach ( $keys as $key ) {
 			if ( ( $old[ $key ] ?? null ) !== ( $new[ $key ] ?? null ) ) {
 				$this->invalidate();
@@ -184,10 +187,11 @@ final class Catalog {
 
 	public function line( WP_Post $post, ?string $url = null, ?string $description = null ): string {
 		$url = $url ?? $this->options->index_url( $post );
+		$opt = $this->options->get();
 		if ( $url === '' ) {
 			return '';
 		}
-		$canonical = Markdown::url_destination( get_permalink( $post ), array( 'http', 'https' ), false );
+		$canonical = $this->options->canonical_url( $post, $opt );
 		$description = $description ?? $this->options->llms_description_for_post( $post );
 		/* translators: %s: modification date in YYYY-MM-DD format. */
 		$notes = trim( $description . ' ' . sprintf( __( 'Updated %s.', 'llm-friendly' ), get_the_modified_date( 'Y-m-d', $post ) ) );
@@ -195,7 +199,7 @@ final class Catalog {
 			/* translators: %s: canonical URL of the source page. */
 			$notes .= ' ' . sprintf( __( 'Canonical URL: %s', 'llm-friendly' ), $canonical );
 		}
-		return self::link( get_the_title( $post ), $url, $notes );
+		return self::link( $this->options->index_title( $post, get_the_title( $post ), $opt ), $url, $notes );
 	}
 
 	public static function link( string $title, string $url, string $notes = '' ): string {

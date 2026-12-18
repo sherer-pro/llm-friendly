@@ -25,7 +25,10 @@ final class Exporter {
 	private Options $options;
 	private bool $enhanced = false;
 	private string $canonical = '';
+	private ?WP_Post $link_source = null;
+	private array $link_settings = array();
 	private array $warnings = array();
+	private int $handled_blocks = 0;
 
 	/**
 	 * @param Options $options
@@ -87,7 +90,8 @@ final class Exporter {
 			$metadata      = $this->markdown_metadata_for_post( $post, $trees['source'] );
 			$metadata_hash = $this->metadata_hash( $metadata );
 
-			$profile = $this->options->get()['content_profile'];
+			$settings = $this->options->get();
+			$profile = $settings['content_profile'];
 			$source_hash = $trees['source']['fingerprint'];
 
 			// Themes and plugins can change the output of render_block() without editing the post.
@@ -97,6 +101,10 @@ final class Exporter {
 				(array) get_option( 'active_plugins', array() ),
 				is_multisite() ? array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) : array(),
 			);
+			$context = $this->options->cache_context( 'markdown', $settings, $post );
+			if ( $context !== '' ) {
+				$render_environment['context'] = $context;
+			}
 			$environment_hash = md5( (string) wp_json_encode( $render_environment ) );
 			$key = 'llmf_md_' . md5( $ver . '|' . Content::FORMAT . '|' . self::FORMAT . '|' . $profile . '|' . $post->ID . '|' . $modified . '|' . $override_hash . '|' . $metadata_hash . '|' . $source_hash . '|' . $fallback_hash . '|' . $environment_hash );
 			$md  = get_transient( $key );
@@ -117,7 +125,7 @@ final class Exporter {
 	public function inspect( WP_Post $post ): array {
 		return $this->with_render_context( $post, function () use ( $post ) {
 			if ( ! $this->options->can_export_post( $post, 'markdown' ) ) {
-				return array( 'markdown' => '', 'warnings' => array( 'not_exportable' ), 'dependencies' => array() );
+				return array( 'markdown' => '', 'warnings' => $this->options->denial_warnings( $post, 'markdown' ), 'dependencies' => array() );
 			}
 			$override = $this->get_markdown_override( $post );
 			$trees = $this->source_trees( $post, $override );
@@ -217,8 +225,21 @@ final class Exporter {
 	}
 
 	private function fallback_html( WP_Post $post, string $override ): string {
-		if ( trim( $override ) !== '' || trim( $post->post_content ) !== '' ) {
+		if ( trim( $override ) !== '' ) {
 			return '';
+		}
+
+		if ( trim( $post->post_content ) !== '' ) {
+			/**
+			 * Supply the public body for a template that replaces stored content.
+			 * An empty result preserves normal block conversion. Manual overrides take priority.
+			 *
+			 * @param string  $html     Ready-to-convert public HTML, empty by default.
+			 * @param WP_Post $post     Post being exported anonymously.
+			 * @param array   $settings Effective settings including preview values.
+			 */
+			$template = apply_filters( 'llmf_markdown_template_html', '', $post, $this->options->get() );
+			return is_string( $template ) ? trim( wp_kses_post( self::visible_html( $template ) ) ) : '';
 		}
 
 		/**
@@ -229,10 +250,11 @@ final class Exporter {
 		 *
 		 * @param string  $html Public HTML fragment, empty by default.
 		 * @param WP_Post $post Post being exported.
+		 * @param array $settings Effective settings, including unsaved preview values.
 		 */
-		$html = apply_filters( 'llmf_markdown_fallback_html', '', $post );
+		$html = apply_filters( 'llmf_markdown_fallback_html', '', $post, $this->options->get() );
 
-		return is_string( $html ) ? wp_kses_post( $html ) : '';
+		return is_string( $html ) ? wp_kses_post( self::visible_html( $html ) ) : '';
 	}
 
 	/**
@@ -248,7 +270,7 @@ final class Exporter {
 		);
 
 		$link_values = array();
-		$canonical = Markdown::url_destination( get_permalink( $post ), array( 'http', 'https' ), false );
+		$canonical = $this->options->canonical_url( $post );
 		if ( $canonical !== '' ) {
 			$link_values[] = '<' . $canonical . '>; rel="canonical"';
 		}
@@ -295,15 +317,16 @@ final class Exporter {
 	 * @return array<string,mixed>
 	 */
 	private function markdown_metadata_for_post( WP_Post $post, ?array $source = null ): array {
+		$settings = $this->options->get();
 		$title = Markdown::plain_text_line( get_the_title( $post ) );
-		$url   = Markdown::url_destination( get_permalink( $post ), array( 'http', 'https' ), false );
+		$url   = $this->options->canonical_url( $post, $settings );
 
 		$meta = array(
 			'title'         => $title,
 			'url'           => $url,
 			'datePublished' => get_the_date( 'Y-m-d', $post ),
 			'dateModified'  => get_the_modified_date( 'Y-m-d', $post ),
-			'language'      => sanitize_text_field( (string) get_bloginfo( 'language' ) ),
+			'language'      => $this->options->post_language( $post, $settings ),
 			'description'   => $this->options->get()['content_profile'] === 'enhanced'
 				? Content::description( $post, $this->options, $source )['text'] : $this->options->llms_description_for_post( $post ),
 			'author'        => $this->options->author_name_for_post( $post ),
@@ -315,8 +338,9 @@ final class Exporter {
 		 *
 		 * @param array<string,mixed> $meta Markdown metadata.
 		 * @param WP_Post            $post Post object.
+		 * @param array              $settings Effective settings, including unsaved preview values.
 		 */
-		$filtered = apply_filters( 'llmf_markdown_metadata', $meta, $post );
+		$filtered = apply_filters( 'llmf_markdown_metadata', $meta, $post, $settings );
 
 		return is_array( $filtered ) ? $filtered : $meta;
 	}
@@ -342,13 +366,15 @@ final class Exporter {
 	 * @param WP_Post             $post Post object.
 	 * @param string              $override_md Custom Markdown that should replace post content.
 	 * @param array<string,mixed> $meta Metadata for the JSON block.
-	 * @param string              $fallback_html Public HTML supplied for empty content.
+	 * @param string              $fallback_html Public HTML supplied by a template or fallback provider.
 	 * @param array|null          $trees Analyzed source and effective body, shared with the cache lookup.
 	 *
 	 * @return string
 	 */
 	private function post_to_markdown( WP_Post $post, string $override_md = '', array $meta = array(), string $fallback_html = '', ?array $trees = null ): string {
-		$this->enhanced = $this->options->get()['content_profile'] === 'enhanced';
+		$this->link_settings = $this->options->get();
+		$this->link_source = trim( $override_md ) === '' ? $post : null;
+		$this->enhanced = $this->link_settings['content_profile'] === 'enhanced';
 		$this->canonical = (string) get_permalink( $post );
 		$trees = $trees ?? $this->source_trees( $post, $override_md );
 		$this->warnings = $trees['body']['warnings'];
@@ -384,10 +410,25 @@ final class Exporter {
 		// Only actual tags have attributes; encoded HTML examples are literal code/text.
 		return preg_replace_callback( '~<[a-z][a-z0-9:-]*\b[^>]*>~i', function ( $tag ) {
 			return preg_replace_callback( '~\b(href|src)\s*=\s*(["\'])(.*?)\2~is', function ( $match ) {
-				$url = $this->reference_destination( $match[3] );
+				$url = strtolower( $match[1] ) === 'href' ? $this->link_destination( $match[3] ) : $this->reference_destination( $match[3] );
 				return $match[1] . '=' . $match[2] . esc_attr( $url ) . $match[2];
 			}, $tag[0] );
 		}, $html );
+	}
+
+	/** Filter resolved HTTP links only. Keep media, local anchors and manual overrides intact. */
+	private function link_destination( string $url ): string {
+		$original = $this->reference_destination( $url );
+		if ( ! $this->link_source || strpos( ltrim( $url ), '#' ) === 0 || ! preg_match( '~^https?://~i', $original ) ) {
+			return $original;
+		}
+
+		$filtered = apply_filters( 'llmf_markdown_link_url', $original, $this->link_source, $this->link_settings );
+		if ( $filtered === $original || ! is_string( $filtered ) || ! preg_match( '~^https?://~i', $filtered ) ) {
+			return $original;
+		}
+		$clean = Markdown::url_destination( $filtered, array( 'http', 'https' ), false );
+		return $clean !== '' && wp_parse_url( $clean, PHP_URL_HOST ) ? $clean : $original;
 	}
 
 	/** Relative references belong to the HTML source, including fragment-only links. */
@@ -425,6 +466,18 @@ final class Exporter {
 			}
 
 			$name         = isset( $b['blockName'] ) ? (string) $b['blockName'] : '';
+			// A string handles the block. The empty string suppresses output, null keeps the standard renderer.
+			if ( $name !== '' && $this->link_source ) {
+				$custom = apply_filters( 'llmf_markdown_block', null, $b, $this->link_source, $this->link_settings );
+				if ( is_string( $custom ) ) {
+					$this->handled_blocks ++;
+					if ( trim( $custom ) !== '' ) {
+						$out[] = $custom;
+						$out[] = '';
+					}
+					continue;
+				}
+			}
 			$attrs        = isset( $b['attrs'] ) && is_array( $b['attrs'] ) ? $b['attrs'] : array();
 			$inner        = isset( $b['innerBlocks'] ) && is_array( $b['innerBlocks'] ) ? $b['innerBlocks'] : array();
 			$innerHTML    = isset( $b['innerHTML'] ) ? (string) $b['innerHTML'] : '';
@@ -467,8 +520,9 @@ final class Exporter {
 			}
 
 			if ( in_array( $name, array( 'core/group', 'core/columns', 'core/column', 'core/cover' ), true ) ) {
+				$before = $this->handled_blocks;
 				$txt = trim( $this->blocks_to_markdown( $inner, $list_depth ) );
-				if ( $txt === '' ) {
+				if ( $txt === '' && $before === $this->handled_blocks ) {
 					$txt = trim( $this->html_block_to_md( $this->block_html( $b ) ) );
 				}
 				if ( $txt !== '' ) {
@@ -630,6 +684,13 @@ final class Exporter {
 	}
 
 	/**
+	 * Remove scripts and styles including their non-visible text before KSES strips the tags.
+	 */
+	private static function visible_html( string $html ): string {
+		return (string) preg_replace( '~<(script|style)\b[^>]*>.*?(?:</\1\s*>|\z)~is', '', $html );
+	}
+
+	/**
 	 * Convert inline HTML to Markdown-ish text.
 	 *
 	 * Supports: links, code, kbd, strong/em, del/s, br.
@@ -639,7 +700,7 @@ final class Exporter {
 	 * @return string
 	 */
 	private function html_inline_to_md( $html ) {
-		$html = wp_kses_post( (string) $html );
+		$html = wp_kses_post( self::visible_html( (string) $html ) );
 		$converted = $this->enhanced_inline_to_md( $html );
 		if ( $converted !== null ) {
 			return $converted;
@@ -660,7 +721,7 @@ final class Exporter {
 			foreach ( $chunks as $chunk ) {
 				if ( preg_match( '~^<a\b[^>]*href=["\']([^"\']*)["\'][^>]*>(.*?)</a>$~is', $chunk, $link ) ) {
 					$label = $this->inline_code( html_entity_decode( wp_strip_all_tags( $link[2] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
-					$href = $this->reference_destination( $link[1] );
+					$href = $this->link_destination( $link[1] );
 					$code .= $href !== '' ? '[' . $label . '](' . $href . ')' : $label;
 				} else {
 					$code .= $this->inline_code( html_entity_decode( wp_strip_all_tags( $chunk ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
@@ -674,7 +735,7 @@ final class Exporter {
 		$html = preg_replace_callback(
 			'~<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>~is',
 			function ( $m ) {
-				$href = $this->reference_destination( (string) $m[1] );
+				$href = $this->link_destination( (string) $m[1] );
 				$text = Markdown::link_text( (string) $m[2] );
 				if ( $href === '' ) {
 					return $text;
@@ -770,7 +831,7 @@ final class Exporter {
 				$text .= $walk( $child, $code );
 			}
 			if ( $tag === 'a' ) {
-				$href = $this->reference_destination( (string) $node->getAttribute( 'href' ) );
+				$href = $this->link_destination( (string) $node->getAttribute( 'href' ) );
 				preg_match( '/^(\s*)(.*?)(\s*)$/s', $text, $space );
 				$label = str_replace( array( '[', ']' ), array( '\\[', '\\]' ), $space[2] );
 				return $href === '' ? $text : $space[1] . '[' . $label . '](' . $href . ')' . $space[3];
@@ -942,8 +1003,9 @@ final class Exporter {
 			$summary = Markdown::plain_text_line( $this->html_inline_to_md( (string) $m[1] ) );
 		}
 
+		$before = $this->handled_blocks;
 		$body = trim( $this->blocks_to_markdown( $inner, $list_depth ) );
-		if ( $body === '' && $html !== '' ) {
+		if ( $body === '' && $html !== '' && $before === $this->handled_blocks ) {
 			$html_without_summary = preg_replace( '~<summary[^>]*>.*?</summary>~is', '', $html );
 			$body = trim( $this->html_block_to_md( (string) $html_without_summary ) );
 		}
@@ -1117,7 +1179,7 @@ final class Exporter {
 	 * @return string
 	 */
 	private function html_block_to_md( $html ) {
-		$html = (string) $html;
+		$html = self::visible_html( (string) $html );
 		if ( trim( $html ) === '' ) {
 			return '';
 		}
@@ -1374,11 +1436,20 @@ final class Exporter {
 			$out = '![' . $this->escape_md( $label ) . '](' . $src . ')';
 
 			foreach ( $fig->getElementsByTagName( 'figcaption' ) as $fc ) {
-				$cap = Markdown::plain_text_line( $this->html_inline_to_md( $this->dom_inner_html( $fc ) ) );
+				$caption = preg_replace( '~<details\b[^>]*>.*?</details>~is', '', $this->dom_inner_html( $fc ) );
+				$cap = Markdown::plain_text_line( $this->html_inline_to_md( $caption ) );
 				if ( $cap !== '' ) {
 					$out .= "\n\n" . $cap;
 				}
 				break;
+			}
+
+			foreach ( $fig->getElementsByTagName( 'details' ) as $details ) {
+				$description = preg_replace( '~<summary\b[^>]*>.*?</summary>~is', '', $this->dom_inner_html( $details ) );
+				$description = trim( $this->html_block_to_md( $description ) );
+				if ( $description !== '' ) {
+					$out .= "\n\n" . $description;
+				}
 			}
 
 			return $out;
@@ -1810,10 +1881,10 @@ final class Exporter {
 			return $this->fallback_plain_table( $html );
 		}
 
-		$table_html = $this->resolved_html_references( $m[0] );
+		$table_html = $m[0];
 		if ( $this->enhanced && $this->has_table_span( $table_html ) ) {
 			$this->warnings[] = 'complex_table_html';
-			$result = wp_kses( $table_html, array(
+			$result = wp_kses( $this->resolved_html_references( $table_html ), array(
 				'table' => array(), 'caption' => array(), 'thead' => array(), 'tbody' => array(), 'tfoot' => array(), 'tr' => array(),
 				'th' => array( 'rowspan' => true, 'colspan' => true, 'scope' => true ), 'td' => array( 'rowspan' => true, 'colspan' => true ),
 				'a' => array( 'href' => true ), 'strong' => array(), 'em' => array(), 'code' => array(), 'br' => array(),

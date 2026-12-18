@@ -205,6 +205,15 @@ final class Admin {
 		);
 
 		add_settings_field(
+			'llms_show_language',
+			__( 'Show language labels', 'llm-friendly' ),
+			array( $this, 'field_llms_show_language' ),
+			'llm-friendly',
+			'llmf_llms',
+			array( 'label_for' => $this->option_field_id( 'llms_show_language' ) )
+		);
+
+		add_settings_field(
 			'sitemap_url',
 			__('Sitemap URL', 'llm-friendly'),
 			array($this, 'field_sitemap_url'),
@@ -304,7 +313,7 @@ final class Admin {
 		if ( ! $input['post_types'] ) {
 			return null;
 		}
-		foreach ( array( 'enabled_markdown', 'enabled_llms_txt', 'enabled_content_negotiation', 'llms_send_noindex', 'md_send_noindex', 'llms_show_excerpt' ) as $key ) {
+		foreach ( array( 'enabled_markdown', 'enabled_llms_txt', 'enabled_content_negotiation', 'llms_send_noindex', 'md_send_noindex', 'llms_show_excerpt', 'llms_show_language' ) as $key ) {
 			if ( ! array_key_exists( $key, $input ) ) {
 				$input[ $key ] = 0;
 			}
@@ -385,7 +394,7 @@ final class Admin {
 	 * @return array<string,string>
 	 */
 	private function settings_nav_items(): array {
-		return array(
+		$items = array(
 			'llmf-overview'    => __( 'Overview', 'llm-friendly' ),
 			'llmf-markdown'    => __( 'Markdown exports', 'llm-friendly' ),
 			'llmf-scope'       => __( 'Content scope', 'llm-friendly' ),
@@ -393,8 +402,12 @@ final class Admin {
 			'llmf-llms'        => __( 'llms.txt', 'llm-friendly' ),
 			'llmf-metadata'    => __( 'Site metadata', 'llm-friendly' ),
 			'llmf-crawlers'    => __( 'AI crawler diagnostics', 'llm-friendly' ),
-			'llmf-maintenance' => __( 'Maintenance', 'llm-friendly' ),
 		);
+		if ( Options::settings_sections() ) {
+			$items['llmf-integrations'] = __( 'Integrations', 'llm-friendly' );
+		}
+		$items['llmf-maintenance'] = __( 'Maintenance', 'llm-friendly' );
+		return $items;
 	}
 
 	/**
@@ -787,6 +800,7 @@ final class Admin {
 		$this->render_setting_field( __( 'Regeneration mode', 'llm-friendly' ), array( $this, 'field_llms_regen_mode' ) );
 		$this->render_setting_field( __( 'Items per post type', 'llm-friendly' ), array( $this, 'field_llms_recent_limit' ), $this->option_field_id( 'llms_recent_limit' ) );
 		$this->render_setting_field( '', array( $this, 'field_llms_show_excerpt' ) );
+		$this->render_setting_field( '', array( $this, 'field_llms_show_language' ) );
 		$this->render_setting_field( __( 'Sitemap URL', 'llm-friendly' ), array( $this, 'field_sitemap_url' ), $this->option_field_id( 'sitemap_url' ) );
 		$this->render_setting_field( __( 'Custom Markdown block', 'llm-friendly' ), array( $this, 'field_llms_custom_markdown' ), $this->option_field_id( 'llms_custom_markdown' ) );
 		$this->render_setting_field( __( 'Essential links', 'llm-friendly' ), array( $this, 'field_llms_essential_links' ), $this->option_field_id( 'llms_essential_links' ) );
@@ -947,6 +961,35 @@ final class Admin {
 		);
 	}
 
+	/** Only registered controls appear in the existing settings form. */
+	private function render_extensions_panel(): void {
+		$sections = Options::settings_sections();
+		if ( ! $sections ) {
+			return;
+		}
+
+		$values = $this->options->get()['extensions'];
+		$this->render_panel_open( 'llmf-integrations', __( 'Integrations', 'llm-friendly' ) );
+		foreach ( $sections as $section_id => $section ) {
+			echo '<fieldset><legend class="llmf-field__label">' . esc_html( $section['title'] ) . '</legend>';
+			if ( $section['description'] !== '' ) {
+				echo '<p class="description">' . esc_html( $section['description'] ) . '</p>';
+			}
+			foreach ( $section['fields'] as $key => $field ) {
+				$id = 'llmf-ext-' . $section_id . '-' . strlen( $key ) . '-' . $key;
+				$name = Options::OPTION_KEY . '[extensions][' . $section_id . '][' . $key . ']';
+				$enabled = ! empty( $values[ $section_id ][ $key ] );
+				$this->render_setting_field( '', function () use ( $id, $name, $field, $enabled ) {
+					// Distinguish an unchecked box from a provider absent from the submitted form.
+					echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="0" />';
+					$this->render_checkbox( $id, $name, $field['label'], $field['description'], $enabled );
+				} );
+			}
+			echo '</fieldset>';
+		}
+		$this->render_panel_close();
+	}
+
 	/**
 	 * Render a checkbox bound to a boolean plugin option.
 	 *
@@ -956,13 +999,14 @@ final class Admin {
 	 * @return void
 	 */
 	private function render_option_checkbox( string $key, string $label, string $description = '' ): void {
-		$opt     = $this->options->get();
-		$v       = ! empty( $opt[ $key ] ) ? 1 : 0;
-		$id      = $this->option_field_id( $key );
-		$desc_id = $description !== '' ? $this->option_description_id( $key ) : '';
+		$name = Options::OPTION_KEY . '[' . $key . ']';
+		$this->render_checkbox( $this->option_field_id( $key ), $name, $label, $description, ! empty( $this->options->get()[ $key ] ) );
+	}
 
+	private function render_checkbox( string $id, string $name, string $label, string $description, bool $enabled ): void {
+		$desc_id = $description !== '' ? $id . '-description' : '';
 		echo '<label class="llmf-switch-field" for="' . esc_attr( $id ) . '">';
-		echo '<input type="checkbox" class="llmf-switch-field__input" id="' . esc_attr( $id ) . '" name="' . esc_attr( Options::OPTION_KEY ) . '[' . esc_attr( $key ) . ']" value="1" ' . checked( 1, $v, false );
+		echo '<input type="checkbox" class="llmf-switch-field__input" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="1" ' . checked( 1, (int) $enabled, false );
 		if ( $desc_id !== '' ) {
 			echo ' aria-describedby="' . esc_attr( $desc_id ) . '"';
 		}
@@ -1220,6 +1264,7 @@ final class Admin {
 		$this->render_llms_panel();
 		$this->render_metadata_panel();
 		$this->render_crawlers_panel();
+		$this->render_extensions_panel();
 		echo '<div class="llmf-form-actions">';
 		echo '<button type="submit" class="button button-primary" id="llmf-save-settings" name="llmf_save_settings">' . esc_html__( 'Save changes', 'llm-friendly' ) . '</button>';
 		echo '</div>';
@@ -1363,7 +1408,7 @@ final class Admin {
 		foreach ( array( 'legacy' => $legacy, 'selected' => $options ) as $key => $config ) {
 			$root = Content::anonymous( function () use ( $config ) { return ( new Llms( $config, false ) )->preview(); } );
 			$catalog = new Catalog( $config, false );
-			$render = $post && $catalog->eligible( $post ) ? ( new Exporter( $config ) )->inspect( $post ) : array( 'markdown' => '', 'warnings' => array(), 'dependencies' => array() );
+			$render = $post && $catalog->eligible( $post ) ? ( new Exporter( $config ) )->inspect( $post ) : array( 'markdown' => '', 'warnings' => $post ? $config->denial_warnings( $post, 'llms' ) : array(), 'dependencies' => array() );
 			$bytes = strlen( $render['markdown'] );
 			if ( $bytes > 60000 ) {
 				$render['markdown'] = function_exists( 'mb_strcut' ) ? mb_strcut( $render['markdown'], 0, 60000, 'UTF-8' ) : substr( $render['markdown'], 0, 60000 );
@@ -1644,6 +1689,14 @@ final class Admin {
 			'llms_show_excerpt',
 			__( 'Add excerpt (if available) under each item in llms.txt', 'llm-friendly' ),
 			__( 'Uses post excerpts or generated summaries when available.', 'llm-friendly' )
+		);
+	}
+
+	public function field_llms_show_language(): void {
+		$this->render_option_checkbox(
+			'llms_show_language',
+			__( 'Show language labels in llms.txt and catalogs', 'llm-friendly' ),
+			__( 'Use the site language unless a language provider supplies a tag for each item.', 'llm-friendly' )
 		);
 	}
 

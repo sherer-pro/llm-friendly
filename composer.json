@@ -28,6 +28,7 @@
 			"@php -l tests/export-quality.php",
 			"@php -l tests/publication-quality.php",
 			"@php -l tests/settings-quality.php",
+			"@php -l tests/extensions.php",
 			"@php -l tests/markdown-conversion.php",
 			"@php -l tests/unavailable-markdown.php",
 			"@php -l tests/mechanics.php",
