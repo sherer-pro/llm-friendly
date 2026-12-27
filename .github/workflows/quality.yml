@@ -36,6 +36,6 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.24.0'
       - run: node --check assets/llmf-admin.js
       - run: node tests/admin-save.js
