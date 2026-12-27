@@ -4,11 +4,11 @@ Tags: llms.txt, markdown, ai, llm, export
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.4.4
+Stable tag: 0.5.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Publish llms.txt, structured catalogs and Markdown for public WordPress content, with optional integrations for unavailable URLs.
+Publish llms.txt, Markdown exports and optional structured catalogs for selected public WordPress content.
 
 == Description ==
 
@@ -38,7 +38,7 @@ An optional content-negotiation mode can return the same representation from can
 
 * Give AI tools a concise map of your most useful public content.
 * Offer Markdown versions of posts, pages, and safe public custom post types without changing the canonical HTML experience.
-* Keep Markdown endpoints out of search results by default with separate noindex controls for `/llms.txt` and `.md` exports.
+* Ask search engines to skip indexing `/llms.txt` and `.md` files with separate noindex controls enabled by default.
 * Add short AI-facing descriptions from a per-post field, SEO meta description, excerpt, or generated content summary.
 * Exclude individual items from both `/llms.txt` and Markdown exports without changing their WordPress visibility.
 * Preview generated llms.txt content before relying on the public endpoint.
@@ -46,13 +46,13 @@ An optional content-negotiation mode can return the same representation from can
 
 = Language labels and integrations =
 
-Enable language labels to show a language tag beside generated titles in llms.txt and detailed catalogs. The setting is off by default. The plugin uses your site language unless a provider supplies a language for an individual post. Providers can also add checkboxes to the Integrations panel, adjust automatically converted links and declare cache dependencies. Their controls use the existing settings form and unsaved comparison. No language plugin is required.
+Enable language labels to show a language tag beside generated titles in llms.txt and detailed catalogs. The setting is off by default. The plugin uses your site language unless a provider supplies a language for an individual post. Providers can also add checkboxes to the Integrations panel, adjust automatically converted links and declare cache dependencies. The Integrations section saves active switches automatically. No language plugin is required.
 
 = Key features =
 
-Version 0.3.0 adds the following optional mechanics. Both new modes default to the previous behavior for new and existing installations.
+Choose the index structure and content processing mode independently. Both settings default to legacy behavior.
 
-* Independent index structure (legacy/structured) and content processing (legacy/enhanced) controls, with an unsaved comparison before applying changes.
+* Independent index structure (legacy/structured) and content processing (legacy/enhanced) controls, with a preview of trial modes alongside saved settings.
 * A short structured root map, up to 100 ordered pinned selections, detailed content-type/topic indexes and bounded cursor pagination under /{base}/catalog/.
 * Paragraph-based enhanced summaries, improved lists/tables/media/code conversion, published reusable-block dependency tracking and manual override review status.
 * Administrator-only HTTP availability checks and a resumable coverage scan, with conversion warnings and a clear distinction between exportable content and inclusion in the short map.
@@ -61,11 +61,11 @@ Version 0.3.0 adds the following optional mechanics. Both new modes default to t
 * llms.txt endpoint with cached generation, ETag/Last-Modified support, v2-compatible linked lists, main links, sitemap/RSS references, an Essential section, selected post-type sections, optional item descriptions, and an optional custom Markdown notes block.
 * Markdown exports for selected public, publicly queryable post types with Gutenberg/HTML-to-Markdown conversion, plugin-defined JSON metadata, canonical/describedby Link headers, alternate Markdown discovery links, and transient-based body caching.
 * Optional `Accept: text/markdown` content negotiation on canonical singular URLs with `Vary: Accept`; disabled by default for cache safety.
-* Overview dashboard with endpoint status, cache status, noindex status, sitemap URL, and quick copy buttons for `/llms.txt` and the Markdown URL pattern.
+* Settings overview with export status, indexing settings, last HTTP check and copy actions for the map URL and Markdown URL pattern.
 * Configurable Markdown base path, for example `/llm/post/example.md`, with post type controls for posts, pages, and safe public custom post types.
-* Per-post-type exclusion picker with live title search, selected-item lists, clear buttons, and server-side validation.
+* Paginated content search with per-type exclusions and a chance to review exclusions before enabling a type.
 * Separate noindex header controls for `/llms.txt` and Markdown exports.
-* Auto or manual llms.txt regeneration; manual rebuilds are available from the Maintenance panel.
+* Auto or manual llms.txt regeneration; manual rebuilds are available from Checks.
 * Live llms.txt preview that uses saved settings and does not update the public cache.
 * Optional excerpts/descriptions in llms.txt. Description priority is: per-post LLM description, SEO meta description, explicit excerpt, then a generated content summary.
 * Per-post "Markdown override (LLM Friendly)" metabox for custom Markdown or Gutenberg block markup, plus a one-line llms.txt description field.
@@ -80,7 +80,7 @@ Version 0.3.0 adds the following optional mechanics. Both new modes default to t
 * WordPress 6.0+
 * PHP 7.4+
 
-If requirements are not met, the plugin displays an admin notice and does not run.
+On an incompatible installation, an admin notice explains why the plugin was disabled.
 
 == Installation ==
 
@@ -88,20 +88,22 @@ If requirements are not met, the plugin displays an admin notice and does not ru
 2. Activate the plugin through the 'Plugins' screen in WordPress.
 3. Go to Settings -> LLM Friendly.
 4. Enable llms.txt and/or Markdown exports, choose post types, configure base path (optional).
-5. Save changes.
+5. Wait for the saved status. Open Checks to verify public addresses. With JavaScript disabled, click Save changes.
 6. If you changed the base path or endpoints, re-save Permalinks if your server has custom rewrite rules.
-
-== Development ==
-
-Run `composer run lint` to syntax-check the plugin PHP files.
-Run `composer run test` to execute lightweight regression tests for Markdown conversion, llms.txt format, headers, and sanitization.
-See `TESTING.md` for WordPress integration scenarios.
 
 == Frequently Asked Questions ==
 
-= Will these mechanics change existing installations automatically? =
+= How do I save or undo a setting? =
 
-No. Index structure and content processing both default to legacy. Enable them independently in Settings -> LLM Friendly after comparing the unsaved output. Switching back preserves pins, topic selections and manual Markdown. There is no destructive data migration.
+Settings save automatically. Finish editing a URL or multiline block by leaving its field. When enabling another content type, review exclusions first and confirm that type. Use Undo while the same settings page is open. Leaving or reloading the page clears the undo history. If someone else changes a setting, review the saved and entered values before choosing which to apply. Without JavaScript, use Save changes. Undo and interactive checks require JavaScript.
+
+= Does a preview or comparison change the site? =
+
+Preview shows saved settings. Try other modes compares trial choices without applying them. Public address checks can rebuild a missing or stale llms.txt, including in manual mode. The post editor saves Markdown and description fields when you save the post.
+
+= Will the new modes turn on when I update? =
+
+No. Index structure and content processing both default to legacy. Enable them independently in Settings -> LLM Friendly after comparing trial output. Switching back preserves pins, topic selections and manual Markdown. There is no destructive data migration.
 
 = How do I reach the complete structured catalog? =
 
@@ -109,7 +111,7 @@ Enable structured index mode and llms.txt. Follow Content catalog from /llms.txt
 
 = Why can diagnostics say Unable to check? =
 
-WordPress may block its own HTTP requests or fail local TLS/DNS checks. The plugin retains TLS verification and reports that limit honestly. It does not accept arbitrary probe URLs or send authentication cookies. Confirm actual endpoint availability separately when the environment blocks a probe.
+WordPress may block loopback requests or fail local TLS or DNS checks. This status means the check could not complete. Confirm the endpoint from a separate browser session or HTTP client.
 
 = Where is llms.txt stored? =
 
@@ -164,6 +166,15 @@ Not by default. Public Markdown and llms.txt exports require public, non-attachm
 * Users without `unfiltered_html` have custom Markdown sanitized with WordPress KSES. Heading markers are removed from the custom llms.txt notes block so user-provided notes cannot break the required llms.txt section order.
 
 == Changelog ==
+
+= 0.5.0 =
+* Redesigned Settings with separate sections for content, Markdown, llms.txt, checks and crawler guidance.
+* Added automatic saving, undo within the open page and recovery when a save fails or another tab changes the settings. The Save changes button is available without JavaScript.
+* Preserved exclusions when a content type is disabled. Review exclusions before enabling a type. Search includes additional pages and item IDs, and pin controls retain keyboard focus during reorder.
+* Added clearer GET and HEAD results, comparison of saved and trial modes, and separate controls for resuming a coverage scan and rebuilding llms.txt.
+* Improved save feedback and review in Classic Editor and Gutenberg. Preserved unchanged manual Markdown, significant spaces, code examples and backslashes.
+* Made public index text follow the site language. Added optional language labels and developer hooks for integration settings, converted links and cache dependencies.
+* Updated all six bundled locales and verified WordPress 6.0 and 7.2.
 
 = 0.4.4 =
 * Refresh Markdown when reusable blocks in manual overrides change or become unavailable. Preserve surrounding text in nested blocks and resolve relative links against the canonical page.
@@ -222,6 +233,9 @@ Not by default. Public Markdown and llms.txt exports require public, non-attachm
 
 == Upgrade Notice ==
 
+= 0.5.0 =
+Settings save automatically with undo until you leave the page. Existing settings, exclusions and manual Markdown are retained. Check public addresses after updating.
+
 = 0.4.4 =
 Update to keep withdrawn content out of cached exports. The first request may rebuild llms.txt. Existing settings and manual Markdown are preserved.
 
@@ -240,7 +254,7 @@ New catalog and enhanced content modes are optional. Existing installations reta
 
 == Screenshots ==
 
-1. Settings overview dashboard with endpoint status, cache status, noindex status, sitemap URL, and copy actions.
-2. Markdown export controls, base path pattern, and selected content types.
-3. Per-post-type exclusions with live title search and selected excluded items.
-4. Generated llms.txt preview with cache metadata and site metadata override controls.
+1. Settings overview with links to choose content and check public addresses.
+2. Markdown export controls, indexing settings and the current URL pattern.
+3. Content types and per-type exclusions.
+4. HTTP checks, coverage scan and llms.txt rebuild controls.

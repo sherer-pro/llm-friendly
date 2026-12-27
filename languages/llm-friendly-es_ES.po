@@ -1,14 +1,14 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: LLM Friendly 0.4.4\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/llm-friendly-git\n"
+"Project-Id-Version: LLM Friendly 0.5.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/llm-friendly\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-06-29T02:20:13+03:00\n"
-"PO-Revision-Date: 2026-07-10 18:30+0300\n"
+"POT-Creation-Date: 2026-12-27T18:25:09+03:00\n"
+"PO-Revision-Date: 2026-12-27T18:25:09+03:00\n"
 "Language: es_ES\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: Poedit 2.0.7\n"
@@ -19,265 +19,6 @@ msgstr ""
 "X-Poedit-KeywordsList: __;_e;_n:1,2;_x:1,2c;_ex:1,2c;_nx:4c,1,2;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c;_n_noop:1,2;_nx_noop:3c,1,2;__ngettext_noop:1,2\n"
 "X-Poedit-SearchPath-0: .\n"
 "X-Poedit-SearchPathExcluded-0: *.js\n"
-
-#: inc/Admin.php:91
-msgid "General"
-msgstr "General"
-
-#: inc/Admin.php:98
-msgid "Enable Markdown exports"
-msgstr "Activar exportaciones Markdown"
-
-#: inc/Admin.php:116
-msgid "Send \"noindex\" header for Markdown exports"
-msgstr "Enviar encabezado «noindex» para los exports Markdown"
-
-#: inc/Admin.php:125
-#: inc/Admin.php:745
-msgid "Base path for Markdown exports"
-msgstr "Ruta base para los exports Markdown"
-
-#: inc/Admin.php:134
-#: inc/Admin.php:765
-#: inc/Admin.php:1593
-msgid "Post types to include"
-msgstr "Tipos de contenido a incluir"
-
-#: inc/Admin.php:149
-msgid "Excluded items"
-msgstr "Elementos excluidos"
-
-#: inc/Admin.php:157
-#: inc/Admin.php:402
-#: inc/Admin.php:663
-#: inc/Admin.php:792
-msgid "llms.txt"
-msgstr "llms.txt"
-
-#: inc/Admin.php:164
-msgid "Enable llms.txt"
-msgstr "Activar llms.txt"
-
-#: inc/Admin.php:173
-msgid "Send \"noindex\" header for llms.txt"
-msgstr "Enviar encabezado «noindex» para llms.txt"
-
-#: inc/Admin.php:182
-#: inc/Admin.php:800
-#: inc/Admin.php:1654
-msgid "Regeneration mode"
-msgstr "Modo de regeneración"
-
-#: inc/Admin.php:191
-#: inc/Admin.php:801
-msgid "Items per post type"
-msgstr "Elementos por tipo de contenido"
-
-#: inc/Admin.php:200
-msgid "Show excerpt"
-msgstr "Mostrar extracto"
-
-#: inc/Admin.php:218
-#: inc/Admin.php:804
-msgid "Sitemap URL"
-msgstr "URL del sitemap"
-
-#: inc/Admin.php:227
-msgid "Custom markdown block"
-msgstr "Bloque Markdown personalizado"
-
-#: inc/Admin.php:245
-msgid "Site meta overrides"
-msgstr "Anulaciones de metadatos del sitio"
-
-#: inc/Admin.php:252
-#: inc/Admin.php:903
-msgid "Site title override"
-msgstr "Anular título del sitio"
-
-#: inc/Admin.php:261
-#: inc/Admin.php:904
-msgid "Site description override"
-msgstr "Anular descripción del sitio"
-
-#: inc/Admin.php:270
-#: inc/Admin.php:905
-msgid "Author override"
-msgstr "Sobrescribir autor"
-
-#: inc/Admin.php:1193
-#: inc/Admin.php:1930
-msgid "Start typing from 2 characters…"
-msgstr "Empieza a escribir a partir de 2 caracteres…"
-
-#: inc/Admin.php:1194
-msgid "Searching…"
-msgstr "Buscando…"
-
-#: inc/Admin.php:1310
-msgid "Enter at least 2 characters to search."
-msgstr "Introduce al menos 2 caracteres para buscar."
-
-#: inc/Admin.php:1195
-msgid "Nothing found for this query."
-msgstr "No se encontró nada para esta consulta."
-
-#: inc/Admin.php:1196
-msgid "Add to exclusions"
-msgstr "Añadir a exclusiones"
-
-#: inc/Admin.php:1206
-#: inc/Admin.php:1941
-msgid "No items are excluded yet."
-msgstr "Aún no hay elementos excluidos."
-
-#: inc/Admin.php:1207
-msgid "Search failed, please try again."
-msgstr "La búsqueda falló, inténtalo de nuevo."
-
-#: inc/Admin.php:1248
-msgid "llms.txt was regenerated."
-msgstr "llms.txt se regeneró."
-
-#: inc/Admin.php:1269
-#: inc/Admin.php:1275
-msgid "Save changes"
-msgstr "Guardar cambios"
-
-#: inc/Admin.php:409
-#: inc/Admin.php:932
-msgid "Maintenance"
-msgstr "Mantenimiento"
-
-#: inc/Admin.php:938
-msgid "Regenerate llms.txt now"
-msgstr "Regenerar llms.txt ahora"
-
-#: inc/Admin.php:940
-msgid "Rebuilds cached llms.txt immediately."
-msgstr "Reconstruye el llms.txt en caché de inmediato."
-
-#: inc/Admin.php:1299
-#: inc/Admin.php:1365
-#: inc/Admin.php:1375
-#: inc/Admin.php:1472
-#: inc/Admin.php:1502
-msgid "Access denied."
-msgstr "Acceso denegado."
-
-#: inc/Admin.php:1316
-msgid "Post type is not allowed."
-msgstr "El tipo de contenido no está permitido."
-
-#. translators: %d: Post ID.
-#: inc/Admin.php:832
-#: inc/Admin.php:959
-#, php-format
-msgid "Item #%d"
-msgstr "Elemento n.º %d"
-
-#: inc/Admin.php:1536
-msgid "Enable .md endpoints for selected post types"
-msgstr "Activar endpoints .md para los tipos seleccionados"
-
-#: inc/Admin.php:1579
-msgid "Example: \"llm\" → /llm/{post_type}/{path}.md"
-msgstr "Ejemplo: «llm» → /llm/{post_type}/{path}.md"
-
-#: inc/Admin.php:1613
-msgid "These types will appear in llms.txt and will have Markdown exports."
-msgstr "Estos tipos aparecerán en llms.txt y tendrán exports Markdown."
-
-#: inc/Admin.php:1625
-msgid "Serve /llms.txt"
-msgstr "Servir /llms.txt"
-
-#: inc/Admin.php:1657
-msgid "Auto (on publish/update)"
-msgstr "Automático (al publicar/actualizar)"
-
-#: inc/Admin.php:693
-#: inc/Admin.php:1661
-msgid "Manual only"
-msgstr "Solo manual"
-
-#: inc/Admin.php:1665
-msgid "In manual mode, use the button in the Maintenance section to rebuild llms.txt."
-msgstr "En modo manual, usa el botón de la sección Mantenimiento para reconstruir llms.txt."
-
-#: inc/Admin.php:1679
-msgid "How many latest items to list for each post type."
-msgstr "Cuántos elementos más recientes listar para cada tipo."
-
-#: inc/Admin.php:1690
-msgid "Add excerpt (if available) under each item in llms.txt"
-msgstr "Añadir extracto (si está disponible) debajo de cada elemento en llms.txt"
-
-#: inc/Admin.php:1879
-msgid "Select at least one post type above to manage exclusions."
-msgstr "Selecciona al menos un tipo arriba para gestionar exclusiones."
-
-#: inc/Admin.php:1928
-msgid "Search by title"
-msgstr "Buscar por título"
-
-#: inc/Admin.php:1933
-msgid "Type at least two characters to search. Results appear in the dropdown instantly."
-msgstr "Escribe al menos dos caracteres para buscar. Los resultados aparecen al instante en el desplegable."
-
-#: inc/Admin.php:1937
-msgid "Currently excluded"
-msgstr "Actualmente excluidos"
-
-#: inc/Admin.php:1973
-msgid "If empty, uses WordPress setting: Site Title."
-msgstr "Si está vacío, se usa el ajuste de WordPress: «Título del sitio»."
-
-#: inc/Admin.php:1987
-msgid "If empty, uses WordPress setting: Tagline."
-msgstr "Si está vacío, se usa el ajuste de WordPress: «Descripción corta»."
-
-#: inc/Admin.php:2001
-msgid "If empty, Markdown metadata uses the post author display name."
-msgstr "Si está vacío, los metadatos Markdown usan el nombre visible del autor de la entrada."
-
-#: inc/Admin.php:2026
-msgid "Markdown override (LLM Friendly)"
-msgstr "Anulación de Markdown (LLM Friendly)"
-
-#: inc/Admin.php:2067
-msgid "If filled, this text will replace the post content in the Markdown export."
-msgstr "Si se completa, este texto reemplazará el contenido de la entrada en el export Markdown."
-
-#: inc/Admin.php:2070
-msgid "Leave empty to export the post content. You can paste plain Markdown or Gutenberg block markup (<!-- wp: ... -->)."
-msgstr "Déjalo vacío para exportar el contenido de la entrada. Puedes pegar Markdown simple o marcado de bloques de Gutenberg (<!-- wp: ... -->)."
-
-#: inc/Admin.php:2072
-msgid "llms.txt description (overrides excerpt)"
-msgstr "Descripción de llms.txt (sobrescribe el extracto)"
-
-#: inc/Admin.php:2074
-msgid "Optional one-line summary used in llms.txt and Markdown metadata. Leave empty to use the SEO meta description, excerpt, or a generated summary."
-msgstr "Resumen opcional de una línea usado en llms.txt y en los metadatos Markdown. Déjalo vacío para usar la meta descripción SEO, el extracto o un resumen generado."
-
-#: inc/Exporter.php:308
-#: inc/Llms.php:411
-msgid "Not Found"
-msgstr "No encontrado"
-
-#: inc/Llms.php:495
-#: inc/Llms.php:613
-msgid "LLM-friendly index of this website."
-msgstr "Índice compatible con LLM de este sitio web."
-
-#: llm-friendly.php:184
-msgid "Settings"
-msgstr "Ajustes"
-
-#: llm-friendly.php:108
-msgid "LLM Friendly cannot be activated because the environment does not meet the minimum requirements."
-msgstr "LLM Friendly no se puede activar porque el entorno no cumple los requisitos mínimos."
 
 #. Plugin Name of the plugin
 #: llm-friendly.php
@@ -291,8 +32,8 @@ msgstr "https://github.com/sherer-pro/llm-friendly"
 
 #. Description of the plugin
 #: llm-friendly.php
-msgid "Publishes llms.txt, structured catalogs and Markdown for public WordPress content, with optional unavailable-URL integrations."
-msgstr "Publica llms.txt, catálogos estructurados y Markdown para contenido público de WordPress, con integraciones opcionales para URL no disponibles."
+msgid "Publish llms.txt, Markdown exports and optional structured catalogs for selected public WordPress content."
+msgstr "Publica llms.txt, exportaciones Markdown y catálogos estructurados opcionales para el contenido público de WordPress que selecciones."
 
 #. Author of the plugin
 #: llm-friendly.php
@@ -304,83 +45,1627 @@ msgstr "Pavel Sherer"
 msgid "https://sherer.pro"
 msgstr "https://sherer.pro"
 
-#. translators: 1: modified date, 2: canonical url
-#: inc/Llms.php:565
-#, php-format
-msgid "Updated %1$s. Canonical URL: %2$s"
-msgstr "Actualizado el %1$s. URL canónica: %2$s"
+#: inc/Admin.php:93
+msgid "General"
+msgstr "General"
 
-#. translators: 1: modified date
-#: inc/Llms.php:573
-#, php-format
-msgid "Updated %1$s."
-msgstr "Actualizado el %1$s."
+#: inc/Admin.php:100
+msgid "Enable Markdown exports"
+msgstr "Activar exportaciones Markdown"
 
-#. translators: 1: Current PHP version, 2: Required PHP version
-#: llm-friendly.php:68
-#, php-format
-msgid "PHP version %1$s detected. Required: %2$s+"
-msgstr "Se detectó la versión de PHP %1$s. Requerida: %2$s+"
+#: inc/Admin.php:109
+msgid "Enable Markdown content negotiation"
+msgstr "Activar la negociación de contenido Markdown"
 
-#. translators: 1: Current WP version, 2: Required WP version
-#: llm-friendly.php:77
-#, php-format
-msgid "WordPress version %1$s detected. Required: %2$s+"
-msgstr "Se detectó la versión de WordPress %1$s. Requerida: %2$s+"
+#: inc/Admin.php:118
+msgid "Send \"noindex\" header for Markdown exports"
+msgstr "Enviar encabezado «noindex» para los exports Markdown"
 
-#: llm-friendly.php:87
-msgid "LLM Friendly is disabled due to unmet requirements:"
-msgstr "LLM Friendly está desactivado porque no se cumplen los requisitos:"
+#: inc/Admin.php:127
+#: inc/Admin.php:400
+#: inc/Admin.php:711
+msgid "Base path for Markdown exports"
+msgstr "Ruta base para los exports Markdown"
 
-#: inc/Admin.php:1714
-msgid "Same-site absolute URL or site-relative path. Default: /sitemap.xml"
-msgstr "URL absoluta del mismo sitio o ruta relativa al sitio. Predeterminado: /sitemap.xml"
+#: inc/Admin.php:136
+#: inc/Admin.php:731
+#: inc/Admin.php:1843
+msgid "Post types to include"
+msgstr "Tipos de contenido a incluir"
 
-#: inc/Admin.php:236
-#: inc/Admin.php:806
+#: inc/Admin.php:144
+#: inc/Admin.php:743
+msgid "Exclusions"
+msgstr "Exclusiones"
+
+#: inc/Admin.php:151
+msgid "Excluded items"
+msgstr "Elementos excluidos"
+
+#: inc/Admin.php:159
+#: inc/Admin.php:758
+#: inc/Admin.php:1022
+msgid "llms.txt"
+msgstr "llms.txt"
+
+#: inc/Admin.php:166
+msgid "Enable llms.txt"
+msgstr "Activar llms.txt"
+
+#: inc/Admin.php:175
+msgid "Send \"noindex\" header for llms.txt"
+msgstr "Enviar encabezado «noindex» para llms.txt"
+
+#: inc/Admin.php:184
+#: inc/Admin.php:776
+#: inc/Admin.php:1902
+msgid "Regeneration mode"
+msgstr "Modo de regeneración"
+
+#: inc/Admin.php:193
+#: inc/Admin.php:407
+#: inc/Admin.php:771
+msgid "Items per post type"
+msgstr "Elementos por tipo de contenido"
+
+#: inc/Admin.php:202
+msgid "Show excerpt"
+msgstr "Mostrar extracto"
+
+#: inc/Admin.php:211
+msgid "Show language labels"
+msgstr "Mostrar etiquetas de idioma"
+
+#: inc/Admin.php:220
+#: inc/Admin.php:401
+#: inc/Admin.php:778
+msgid "Sitemap URL"
+msgstr "URL del sitemap"
+
+#: inc/Admin.php:229
+msgid "Custom markdown block"
+msgstr "Bloque Markdown personalizado"
+
+#: inc/Admin.php:238
+#: inc/Admin.php:403
+#: inc/Admin.php:780
 msgid "Essential links"
 msgstr "Enlaces esenciales"
 
-#: inc/Admin.php:279
+#: inc/Admin.php:247
+msgid "Site meta overrides"
+msgstr "Anulaciones de metadatos del sitio"
+
+#: inc/Admin.php:254
 #: inc/Admin.php:404
 #: inc/Admin.php:917
+msgid "Site title override"
+msgstr "Anular título del sitio"
+
+#: inc/Admin.php:263
+#: inc/Admin.php:405
+#: inc/Admin.php:918
+msgid "Site description override"
+msgstr "Anular descripción del sitio"
+
+#: inc/Admin.php:272
+#: inc/Admin.php:406
+#: inc/Admin.php:919
+msgid "Author override"
+msgstr "Sobrescribir autor"
+
+#: inc/Admin.php:281
 msgid "AI crawler diagnostics"
 msgstr "Diagnóstico de rastreadores de IA"
 
-#: inc/Admin.php:286
+#: inc/Admin.php:288
 msgid "Crawler recommendations"
 msgstr "Recomendaciones para rastreadores"
 
-#: inc/Admin.php:1562
+#: inc/Admin.php:311
+#: inc/Admin.php:339
+#: inc/Admin.php:364
+#: inc/Admin.php:1277
+#: inc/Settings.php:226
+msgid "Select at least one post type to export."
+msgstr "Selecciona al menos un tipo de contenido para exportar."
+
+#: inc/Admin.php:375
+#: inc/Admin.php:1413
+#: inc/Admin.php:1486
+#: inc/Admin.php:1497
+#: inc/Admin.php:1680
+#: inc/Admin.php:1737
+#: inc/Admin.php:1751
+msgid "Access denied."
+msgstr "Acceso denegado."
+
+#: inc/Admin.php:402
+#: inc/Admin.php:779
+msgid "Custom Markdown block"
+msgstr "Bloque Markdown personalizado"
+
+#: inc/Admin.php:426
+msgid "Your submitted text for comparison. The form below shows the saved settings."
+msgstr "Aquí puede comparar el texto enviado con los ajustes guardados en el formulario de abajo."
+
+#: inc/Admin.php:488
+#: inc/Admin.php:663
+msgid "Overview"
+msgstr "Resumen"
+
+#: inc/Admin.php:489
+#: inc/Admin.php:728
+msgid "Content"
+msgstr "Contenido"
+
+#: inc/Admin.php:492
+#: inc/Admin.php:914
+msgid "Site metadata"
+msgstr "Metadatos del sitio"
+
+#: inc/Admin.php:493
+#: inc/Admin.php:944
+msgid "Checks"
+msgstr "Comprobaciones"
+
+#: inc/Admin.php:496
+#: inc/Admin.php:1058
+msgid "Integrations"
+msgstr "Integraciones"
+
+#: inc/Admin.php:498
+#: inc/Admin.php:931
+msgid "Crawler guide"
+msgstr "Guía de rastreadores"
+
+#: inc/Admin.php:544
+msgid "Review changes"
+msgstr "Revisar cambios"
+
+#: inc/Admin.php:545
+#: inc/Admin.php:1236
+msgid "Undo"
+msgstr "Deshacer"
+
+#: inc/Admin.php:546
+#: inc/Admin.php:1268
+msgid "Undo is available until you leave or reload this page."
+msgstr "Puede deshacer cambios hasta que salga de esta página o la vuelva a cargar."
+
+#: inc/Admin.php:558
+msgid "LLM Friendly settings sections"
+msgstr "Secciones de ajustes de LLM Friendly"
+
+#: inc/Admin.php:648
+#: inc/Admin.php:1348
+msgid "Cached"
+msgstr "En caché"
+
+#: inc/Admin.php:651
+#: inc/Admin.php:675
+#: inc/Admin.php:995
+#: inc/Admin.php:1258
+#: inc/Admin.php:1351
+#: inc/Admin.php:2015
+#: inc/Admin.php:2026
+msgid "Disabled"
+msgstr "Desactivado"
+
+#: inc/Admin.php:654
+#: inc/Admin.php:1350
+msgid "Needs regeneration"
+msgstr "Necesita regeneración"
+
+#: inc/Admin.php:657
+#: inc/Admin.php:1349
+msgid "Not cached"
+msgstr "Sin caché"
+
+#: inc/Admin.php:665
+msgid "Choose content"
+msgstr "Elegir contenido"
+
+#: inc/Admin.php:666
+#: inc/Admin.php:949
+msgid "Check availability"
+msgstr "Comprobar disponibilidad"
+
+#: inc/Admin.php:675
+#: inc/Admin.php:1259
+msgid "Enabled"
+msgstr "Activado"
+
+#: inc/Admin.php:678
+#: inc/Admin.php:715
+msgid "Copy pattern"
+msgstr "Copiar patrón"
+
+#: inc/Admin.php:678
+msgid "Copy"
+msgstr "Copiar"
+
+#: inc/Admin.php:680
+#: inc/Admin.php:898
+msgid "Open llms.txt"
+msgstr "Abrir llms.txt"
+
+#: inc/Admin.php:685
+#: inc/Admin.php:1273
+msgid "Manual regeneration mode"
+msgstr "Modo de regeneración manual"
+
+#: inc/Admin.php:685
+#: inc/Admin.php:1272
+msgid "Auto regeneration mode"
+msgstr "Modo de regeneración automática"
+
+#: inc/Admin.php:687
+#: inc/Admin.php:1271
+#: inc/Admin.php:2017
+#: inc/Admin.php:2028
+msgid "Indexable"
+msgstr "Indexable"
+
+#: inc/Admin.php:688
+#: inc/Admin.php:1270
+msgid "HTTP not checked"
+msgstr "HTTP sin comprobar"
+
+#: inc/Admin.php:690
+msgid "Preview llms.txt"
+msgstr "Vista previa de llms.txt"
+
+#: inc/Admin.php:691
+msgid "Compare modes"
+msgstr "Comparar modos"
+
+#: inc/Admin.php:692
+#: inc/Admin.php:955
+msgid "Content coverage"
+msgstr "Cobertura de contenidos"
+
+#: inc/Admin.php:704
+#: inc/Admin.php:1298
+#: inc/Admin.php:2024
+msgid "Markdown exports"
+msgstr "Exportaciones Markdown"
+
+#: inc/Admin.php:705
+msgid "Configure per-item .md endpoints and their indexing behavior."
+msgstr "Configura endpoints .md por elemento y su comportamiento de indexación."
+
+#: inc/Admin.php:710
+msgid "Content processing"
+msgstr "Procesamiento del contenido"
+
+#: inc/Admin.php:710
+#: inc/Admin.php:844
+#: inc/Admin.php:998
+msgid "Enhanced"
+msgstr "Mejorado"
+
+#: inc/Admin.php:713
+msgid "Current pattern"
+msgstr "Patrón actual"
+
+#: inc/Admin.php:729
+msgid "Choose public content types for Markdown and llms.txt. You can exclude individual items below."
+msgstr "Elija los tipos de contenido público para Markdown y llms.txt. Puede excluir elementos concretos más abajo."
+
+#: inc/Admin.php:744
+msgid "Exclude individual items from llms.txt and Markdown exports without changing their WordPress visibility."
+msgstr "Excluye elementos individuales de llms.txt y de las exportaciones Markdown sin cambiar su visibilidad en WordPress."
+
+#: inc/Admin.php:759
+msgid "Control the public llms.txt index, content density, and generated helper sections."
+msgstr "Controla el índice público llms.txt, la densidad de contenido y las secciones auxiliares generadas."
+
+#: inc/Admin.php:763
+#: inc/Admin.php:843
+msgid "Index structure"
+msgstr "Estructura del índice"
+
+#: inc/Admin.php:763
+#: inc/Admin.php:765
+#: inc/Admin.php:843
+#: inc/Admin.php:997
+msgid "Structured catalog"
+msgstr "Catálogo estructurado"
+
+#: inc/Admin.php:765
+#: inc/Admin.php:790
+#: inc/Admin.php:848
+#: inc/Admin.php:996
+msgid "Legacy (default)"
+msgstr "Modo anterior (predeterminado)"
+
+#: inc/Admin.php:767
+msgid "Inactive in this mode. Your choices are retained."
+msgstr "Sin efecto en este modo. Se conserva su selección."
+
+#: inc/Admin.php:792
+msgid "Opt in separately. Switching back preserves your new settings and manual content."
+msgstr "Active cada modo por separado. Al volver al modo anterior se conservan los ajustes nuevos y el contenido manual."
+
+#: inc/Admin.php:798
+#: inc/Catalog.php:308
+#: inc/Catalog.php:310
+#: inc/Llms.php:643
+msgid "Pinned content"
+msgstr "Contenido fijado"
+
+#: inc/Admin.php:799
+msgid "Choose up to 100 public items and arrange their order. The first 10 appear in the short map; the full list has its own index. Legacy Essential links remain separate."
+msgstr "Seleccione hasta 100 elementos públicos y ordénelos. Los primeros 10 aparecen en el mapa breve; la lista completa tiene su propio índice. Los enlaces esenciales anteriores se mantienen separados."
+
+#: inc/Admin.php:804
+#: inc/Admin.php:1148
+#: inc/Admin.php:1267
+msgid "Unavailable item"
+msgstr "Elemento no disponible"
+
+#: inc/Admin.php:805
+#: inc/Admin.php:1284
+msgid "Move up"
+msgstr "Subir"
+
+#: inc/Admin.php:805
+#: inc/Admin.php:1285
+msgid "Move down"
+msgstr "Bajar"
+
+#: inc/Admin.php:805
+#: inc/Admin.php:1286
+msgid "Remove"
+msgstr "Quitar"
+
+#: inc/Admin.php:807
+msgid "Content type"
+msgstr "Tipo de contenido"
+
+#: inc/Admin.php:813
+msgid "Search content"
+msgstr "Buscar contenido"
+
+#: inc/Admin.php:813
+msgid "Search"
+msgstr "Buscar"
+
+#: inc/Admin.php:826
+msgid "Catalog topics"
+msgstr "Temas del catálogo"
+
+#: inc/Admin.php:833
+msgid "Topics are built in background batches. Detailed indexes update automatically, including when the root index uses manual regeneration."
+msgstr "Los temas se generan en segundo plano por lotes. Los índices detallados se actualizan automáticamente, incluso si el índice raíz se regenera manualmente."
+
+#: inc/Admin.php:839
+msgid "Try other modes"
+msgstr "Probar otros modos"
+
+#: inc/Admin.php:840
+msgid "Compare a sample with the saved settings. Choices here do not change your site."
+msgstr "Compare un ejemplo con el resultado de los ajustes guardados. Esta selección no modifica el sitio."
+
+#: inc/Admin.php:844
+msgid "Content profile"
+msgstr "Perfil de contenido"
+
+#: inc/Admin.php:852
+msgid "Compare"
+msgstr "Comparar"
+
+#: inc/Admin.php:858
+#: inc/Admin.php:863
+msgid "Saved settings"
+msgstr "Ajustes guardados"
+
+#: inc/Admin.php:859
+#: inc/Admin.php:863
+msgid "Trial settings"
+msgstr "Ajustes de prueba"
+
+#: inc/Admin.php:879
+msgid "Optional item ID"
+msgstr "ID del elemento (opcional)"
+
+#: inc/Admin.php:883
+msgid "Leave blank to use a public example. Enter a positive whole number to choose one item."
+msgstr "Deje el campo vacío para ver un ejemplo público. Para elegir un contenido, introduzca un número entero positivo."
+
+#: inc/Admin.php:893
+msgid "Generated preview"
+msgstr "Vista previa generada"
+
+#: inc/Admin.php:894
+msgid "Preview uses saved settings and never updates the cache."
+msgstr "La vista previa usa los ajustes guardados y nunca actualiza la caché."
+
+#: inc/Admin.php:896
+msgid "Load / refresh preview"
+msgstr "Cargar/actualizar vista previa"
+
+#: inc/Admin.php:897
+#: inc/Admin.php:1020
+msgid "Copy content"
+msgstr "Copiar contenido"
+
+#: inc/Admin.php:900
+msgid "This preview may be out of date. Refresh it after the settings are saved."
+msgstr "La vista previa puede estar desactualizada. Actualícela después de guardar los ajustes."
+
+#: inc/Admin.php:915
+msgid "Override the site-level metadata used in generated Markdown and llms.txt output."
+msgstr "Sobrescribe los metadatos del sitio usados en Markdown generado y llms.txt."
+
+#: inc/Admin.php:932
+msgid "Review indexability and crawler policy decisions. This plugin never edits robots.txt automatically."
+msgstr "Revisa la indexabilidad y las decisiones de política de rastreadores. Este plugin nunca edita robots.txt automáticamente."
+
+#: inc/Admin.php:945
+msgid "Enable JavaScript to check addresses, scan coverage and compare examples. You can rebuild llms.txt below."
+msgstr "Active JavaScript para comprobar las direcciones, analizar la cobertura y comparar ejemplos. Puede volver a generar llms.txt a continuación."
+
+#: inc/Admin.php:947
+msgid "Check public addresses"
+msgstr "Comprobar direcciones públicas"
+
+#: inc/Admin.php:948
+msgid "Tests saved addresses as a visitor. Requesting a missing or outdated llms.txt can rebuild it even in manual mode."
+msgstr "La comprobación abre las direcciones guardadas como visitante. Si falta el archivo llms.txt o está desactualizado, la solicitud puede regenerarlo incluso en modo manual."
+
+#: inc/Admin.php:956
+msgid "Each step checks up to 100 published items without passwords. You can return here to continue."
+msgstr "Cada paso comprueba hasta 100 contenidos publicados sin contraseña. Puede volver aquí para continuar."
+
+#: inc/Admin.php:959
+msgid "Start coverage scan"
+msgstr "Iniciar análisis de cobertura"
+
+#: inc/Admin.php:960
+msgid "Continue scan"
+msgstr "Continuar análisis"
+
+#: inc/Admin.php:961
+msgid "Restart scan"
+msgstr "Reiniciar el análisis"
+
+#: inc/Admin.php:962
+msgid "Refresh status"
+msgstr "Actualizar estado"
+
+#: inc/Admin.php:973
+msgid "Rebuild llms.txt"
+msgstr "Regenerar llms.txt"
+
+#: inc/Admin.php:974
+msgid "Uses saved settings. Undoing a setting does not undo this rebuild."
+msgstr "Se usan los ajustes guardados. Deshacer un cambio de ajuste no deshace la regeneración."
+
+#: inc/Admin.php:978
+msgid "Regenerate llms.txt now"
+msgstr "Regenerar llms.txt ahora"
+
+#: inc/Admin.php:980
+#: inc/Admin.php:1344
+#: inc/Admin.php:1724
+msgid "llms.txt is disabled in saved settings."
+msgstr "llms.txt está desactivado en los ajustes guardados."
+
+#: inc/Admin.php:987
+msgid "Technical details"
+msgstr "Detalles técnicos"
+
+#: inc/Admin.php:993
+#: inc/Admin.php:1526
+msgid "Enter a positive whole number or leave the ID blank."
+msgstr "Introduzca un entero positivo o deje el campo de ID vacío."
+
+#: inc/Admin.php:994
+msgid "No public example was found. Enter an item ID or check the selected content types."
+msgstr "No se encontró ningún ejemplo público. Introduzca un ID o compruebe los tipos de contenido seleccionados."
+
+#: inc/Admin.php:999
+msgid "Settings changed. Run this check again for the saved version."
+msgstr "Los ajustes han cambiado. Repita la comprobación con la versión guardada."
+
+#. translators: 1: localized date and time, 2: short settings revision.
+#: inc/Admin.php:1001
+#, php-format
+msgid "Saved settings · %1$s · version %2$s"
+msgstr "Ajustes guardados · %1$s · versión %2$s"
+
+#: inc/Admin.php:1002
+msgid "There is no current map to compare against."
+msgstr "No hay un mapa actualizado para comparar."
+
+#: inc/Admin.php:1003
+msgid "Listed in the published map."
+msgstr "Incluido en el mapa publicado."
+
+#: inc/Admin.php:1004
+msgid "The map was rebuilt during the check."
+msgstr "El mapa se regeneró durante la comprobación."
+
+#: inc/Admin.php:1005
+msgid "Review the technical details below."
+msgstr "Consulte los detalles técnicos a continuación."
+
+#: inc/Admin.php:1006
+msgid "Skipped"
+msgstr "Omitido"
+
+#: inc/Admin.php:1007
+msgid "No addresses were checked. Review the enabled formats and selected item."
+msgstr "No se comprobó ninguna dirección. Revise los formatos activados y el contenido seleccionado."
+
+#: inc/Admin.php:1008
+msgid "Checking public addresses…"
+msgstr "Comprobando direcciones públicas…"
+
+#. translators: 1: successful HTTP probes, 2: failed probes, 3: inconclusive probes, 4: skipped probes.
+#: inc/Admin.php:1010
+#, php-format
+msgid "Available %1$s · Failed %2$s · Unable to check %3$s · Skipped %4$s"
+msgstr "Disponibles %1$s · Fallos %2$s · Sin verificar %3$s · Omitidas %4$s"
+
+#: inc/Admin.php:1011
+msgid "Check whether WordPress can reach this address over HTTP or HTTPS."
+msgstr "Compruebe si WordPress puede acceder a esta dirección por HTTP o HTTPS."
+
+#: inc/Admin.php:1012
+msgid "Expected Markdown. Check the server routing and cache."
+msgstr "Se esperaba Markdown. Revise el enrutamiento del servidor y la caché."
+
+#: inc/Admin.php:1013
+msgid "Check the address and permalink settings, then try again."
+msgstr "Revise la dirección y los ajustes de enlaces permanentes y vuelva a intentarlo."
+
+#: inc/Admin.php:1014
+msgid "The 256 KiB check limit was reached. Open the file to inspect it."
+msgstr "Se alcanzó el límite de 256 KiB. Abra el archivo para revisarlo."
+
+#: inc/Admin.php:1015
+msgid "Requires the structured catalog."
+msgstr "Requiere el catálogo estructurado."
+
+#: inc/Admin.php:1016
+msgid "Comparing modes…"
+msgstr "Comparando modos…"
+
+#: inc/Admin.php:1017
+msgid "The displayed text is identical."
+msgstr "Los textos mostrados son idénticos."
+
+#. translators: 1: first changed line, 2: saved line count, 3: trial line count.
+#: inc/Admin.php:1019
+#, php-format
+msgid "First difference on line %1$s. Saved lines %2$s · Trial lines %3$s."
+msgstr "Primera diferencia en la línea %1$s. Líneas guardadas %2$s · Líneas de prueba %3$s."
+
+#: inc/Admin.php:1021
+msgid "Copy visible excerpt"
+msgstr "Copiar fragmento visible"
+
+#: inc/Admin.php:1023
+msgid "Not exportable. Check the content scope, exclusions and provider rules."
+msgstr "No se puede exportar. Revise los tipos de contenido, las exclusiones y las reglas del proveedor."
+
+#: inc/Admin.php:1024
+msgid "This item is unavailable for export."
+msgstr "Este contenido no está disponible para exportar."
+
+#: inc/Admin.php:1025
+msgid "Index eligibility"
+msgstr "Inclusión en el índice"
+
+#: inc/Admin.php:1026
+msgid "Markdown eligibility"
+msgstr "Exportación a Markdown"
+
+#: inc/Admin.php:1027
+msgid "Reading scan status…"
+msgstr "Consultando el estado del análisis…"
+
+#: inc/Admin.php:1028
+msgid "Checking the next batch…"
+msgstr "Comprobando el siguiente lote…"
+
+#: inc/Admin.php:1029
+msgid "Batch saved. Continue the scan to check more items."
+msgstr "Se guardó el lote. Continúe el análisis para comprobar más contenidos."
+
+#: inc/Admin.php:1030
+msgid "Another scan is running. Refresh the status before continuing."
+msgstr "Hay otro análisis en curso. Actualice el estado antes de continuar."
+
+#: inc/Admin.php:1031
+msgid "Scan progress changed. Review the latest numbers before continuing."
+msgstr "El análisis ha avanzado. Revise las últimas cifras antes de continuar."
+
+#: inc/Admin.php:1032
+msgid "The batch could not be saved. Refresh the status and try again."
+msgstr "No se pudo guardar el lote. Actualice el estado y vuelva a intentarlo."
+
+#: inc/Admin.php:1033
+msgid "Restart from the first item? This resets progress. If the previous topic list is no longer current, visitors will see a link to all content until the scan finishes."
+msgstr "¿Reiniciar desde el primer contenido? Se perderá el progreso actual. Si la lista de temas está desactualizada, los visitantes verán un enlace a todos los contenidos hasta que termine el análisis."
+
+#: inc/Admin.php:1034
+msgid "To review an item, enter its ID in the address check above."
+msgstr "Para revisar un contenido, introduzca su ID en el campo de arriba."
+
+#: inc/Admin.php:1035
+msgid "Rebuilding llms.txt…"
+msgstr "Regenerando llms.txt…"
+
+#: inc/Admin.php:1036
+#: inc/Admin.php:1773
+msgid "llms.txt was regenerated."
+msgstr "llms.txt se regeneró."
+
+#. translators: %s: Item title.
+#: inc/Admin.php:1173
+#: inc/Admin.php:1333
+#, php-format
+msgid "Remove \"%s\" from exclusions"
+msgstr "Quitar «%s» de las exclusiones"
+
+#: inc/Admin.php:1237
+msgid "Retry"
+msgstr "Reintentar"
+
+#: inc/Admin.php:1238
+msgid "Use saved value"
+msgstr "Usar el valor guardado"
+
+#: inc/Admin.php:1239
+msgid "Apply my change"
+msgstr "Aplicar mi cambio"
+
+#: inc/Admin.php:1240
+msgid "Automatic saving"
+msgstr "Guardado automático"
+
+#: inc/Admin.php:1241
+msgid "Saving…"
+msgstr "Guardando…"
+
+#: inc/Admin.php:1242
+msgid "Saved"
+msgstr "Guardado"
+
+#: inc/Admin.php:1243
+msgid "Checking save…"
+msgstr "Comprobando el guardado…"
+
+#: inc/Admin.php:1244
+msgid "Not saved"
+msgstr "Sin guardar"
+
+#: inc/Admin.php:1245
+msgid "Editing"
+msgstr "En edición"
+
+#: inc/Admin.php:1246
+msgid "Undoing…"
+msgstr "Deshaciendo…"
+
+#: inc/Admin.php:1247
+msgid "Change undone"
+msgstr "Cambio deshecho"
+
+#: inc/Admin.php:1248
+msgid "Changed in another window"
+msgstr "Modificado en otra ventana"
+
+#: inc/Admin.php:1249
+msgid "Saved value"
+msgstr "Valor guardado"
+
+#: inc/Admin.php:1250
+msgid "Your value"
+msgstr "Su valor"
+
+#: inc/Admin.php:1251
+msgid "Connection lost. Check your network and try again."
+msgstr "Se ha perdido la conexión. Revise la conexión de red e inténtelo de nuevo."
+
+#: inc/Admin.php:1252
+msgid "Access denied. Check your permissions."
+msgstr "Acceso denegado. Revise sus permisos."
+
+#: inc/Admin.php:1253
+msgid "Your session expired. Sign in again and retry."
+msgstr "Su sesión ha caducado. Vuelva a iniciar sesión e inténtelo de nuevo."
+
+#: inc/Admin.php:1254
+msgid "The server did not respond as expected. Try again."
+msgstr "El servidor devolvió una respuesta inesperada. Inténtelo de nuevo."
+
+#: inc/Admin.php:1255
+msgid "The request timed out. Try again."
+msgstr "Se agotó el tiempo de espera de la solicitud. Inténtelo de nuevo."
+
+#: inc/Admin.php:1256
+msgid "Complete the current change first."
+msgstr "Complete primero el cambio en curso."
+
+#: inc/Admin.php:1257
+msgid "The new address is pending."
+msgstr "La nueva dirección aún no está activa."
+
+#: inc/Admin.php:1260
+msgid "Enable"
+msgstr "Activar"
+
+#: inc/Admin.php:1261
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: inc/Admin.php:1262
+msgid "Select any exclusions before enabling this type."
+msgstr "Si es necesario, seleccione las exclusiones antes de activar este tipo."
+
+#: inc/Admin.php:1263
+msgid "Excluded"
+msgstr "Excluidos"
+
+#: inc/Admin.php:1264
+msgid "Exclusion limit reached."
+msgstr "Se ha alcanzado el límite de exclusiones."
+
+#: inc/Admin.php:1265
+msgid "Show more"
+msgstr "Mostrar más"
+
+#: inc/Admin.php:1266
+msgid "No available items in these results."
+msgstr "No hay elementos disponibles en estos resultados."
+
+#: inc/Admin.php:1269
+msgid "Last checked"
+msgstr "Última comprobación"
+
+#: inc/Admin.php:1274
+msgid "Position"
+msgstr "Posición"
+
+#: inc/Admin.php:1275
+msgid "Remove all these exclusions? These items may become available for export."
+msgstr "¿Quitar todas estas exclusiones? Estos elementos podrían quedar disponibles para la exportación."
+
+#: inc/Admin.php:1276
+#: inc/Admin.php:2193
+msgid "No items are excluded yet."
+msgstr "Aún no hay elementos excluidos."
+
+#: inc/Admin.php:1278
+msgid "This format is disabled. Changes will apply when you enable it."
+msgstr "Este formato está desactivado. Los cambios se aplicarán cuando lo active."
+
+#: inc/Admin.php:1279
+msgid "Working…"
+msgstr "En curso…"
+
+#: inc/Admin.php:1280
+msgid "Completed."
+msgstr "Completado."
+
+#: inc/Admin.php:1281
+msgid "The check failed. Your settings are unchanged. Try again."
+msgstr "La comprobación falló. Los ajustes no han cambiado. Inténtelo de nuevo."
+
+#: inc/Admin.php:1282
+msgid "Pin item"
+msgstr "Fijar elemento"
+
+#: inc/Admin.php:1283
+msgid "Up to 100 items can be pinned."
+msgstr "Se pueden fijar hasta 100 elementos."
+
+#: inc/Admin.php:1287
+msgid "The root index is large. Shorten custom notes or manual links if a compact map is needed."
+msgstr "El índice raíz es grande. Reduzca las notas personalizadas o los enlaces manuales si necesita un mapa compacto."
+
+#: inc/Admin.php:1288
+msgid "Available"
+msgstr "Disponible"
+
+#: inc/Admin.php:1289
+msgid "Failed"
+msgstr "Falló"
+
+#: inc/Admin.php:1290
+msgid "Unable to check"
+msgstr "No se pudo comprobar"
+
+#: inc/Admin.php:1291
+msgid "Exportable"
+msgstr "Exportable"
+
+#: inc/Admin.php:1292
+msgid "Not exportable"
+msgstr "No exportable"
+
+#: inc/Admin.php:1293
+msgid "Exportable, but absent from the short map."
+msgstr "Exportable, pero no aparece en el mapa breve."
+
+#. translators: 1: scanned count, 2: exportable count, 3: short map count, 4: scan status.
+#: inc/Admin.php:1295
+#, php-format
+msgid "Scanned: %1$s. Exportable: %2$s. In short map: %3$s. Status: %4$s."
+msgstr "Examinados: %1$s. Exportables: %2$s. En el mapa breve: %3$s. Estado: %4$s."
+
+#: inc/Admin.php:1296
+msgid "Description source"
+msgstr "Origen de la descripción"
+
+#: inc/Admin.php:1299
+#: inc/Catalog.php:299
+#: inc/Catalog.php:364
+#: inc/Catalog.php:400
+#: inc/Llms.php:621
+msgid "Content catalog"
+msgstr "Catálogo de contenidos"
+
+#: inc/Admin.php:1300
+#: inc/Admin.php:2330
+#: inc/Admin.php:2456
+msgid "Manual Markdown"
+msgstr "Markdown manual"
+
+#: inc/Admin.php:1301
+#: inc/Admin.php:2400
+msgid "Custom description"
+msgstr "Descripción personalizada"
+
+#: inc/Admin.php:1302
+#: inc/Admin.php:2400
+msgid "SEO description"
+msgstr "Descripción SEO"
+
+#: inc/Admin.php:1303
+#: inc/Admin.php:2400
+msgid "Explicit excerpt"
+msgstr "Extracto explícito"
+
+#: inc/Admin.php:1304
+#: inc/Admin.php:2400
+msgid "Content paragraph"
+msgstr "Párrafo del contenido"
+
+#: inc/Admin.php:1305
+#: inc/Admin.php:2400
+msgid "No description"
+msgstr "Sin descripción"
+
+#: inc/Admin.php:1306
+msgid "Legacy extraction"
+msgstr "Extracción anterior"
+
+#: inc/Admin.php:1307
+#: inc/Admin.php:2371
+msgid "Automatic export"
+msgstr "Exportación automática"
+
+#: inc/Admin.php:1308
+#: inc/Admin.php:2372
+msgid "Reviewed against current source"
+msgstr "Revisado con la fuente actual"
+
+#: inc/Admin.php:1309
+#: inc/Admin.php:2373
+msgid "Source changed; review needed"
+msgstr "La fuente cambió; requiere revisión"
+
+#: inc/Admin.php:1310
+#: inc/Admin.php:2374
+msgid "Existing override; source not confirmed"
+msgstr "Versión manual existente; fuente sin confirmar"
+
+#: inc/Admin.php:1311
+msgid "Complete"
+msgstr "Completo"
+
+#: inc/Admin.php:1312
+msgid "In progress"
+msgstr "En curso"
+
+#: inc/Admin.php:1313
+msgid "Content changed; restart needed"
+msgstr "El contenido cambió; reinicie el análisis"
+
+#: inc/Admin.php:1314
+msgid "Not started"
+msgstr "No iniciado"
+
+#: inc/Admin.php:1315
+msgid "No meaningful paragraph was found for a description."
+msgstr "No se encontró un párrafo significativo para la descripción."
+
+#: inc/Admin.php:1316
+msgid "The exported body is empty."
+msgstr "El contenido exportado está vacío."
+
+#: inc/Admin.php:1317
+msgid "A shortcode needs review; it was not expanded for analysis."
+msgstr "Un shortcode requiere revisión; no se ejecutó para el análisis."
+
+#: inc/Admin.php:1318
+msgid "An unsupported block needs review."
+msgstr "Un bloque no compatible requiere revisión."
+
+#: inc/Admin.php:1319
+msgid "An unresolved SEO template was skipped."
+msgstr "Se omitió una plantilla SEO sin resolver."
+
+#: inc/Admin.php:1320
+msgid "SEO metadata could not be read through its API."
+msgstr "No se pudieron leer los metadatos SEO mediante su API."
+
+#: inc/Admin.php:1321
+msgid "A complex table was kept as safe HTML to preserve its spans."
+msgstr "Se conservó una tabla compleja como HTML seguro para mantener las celdas combinadas."
+
+#: inc/Admin.php:1322
+msgid "A reusable block is hidden, unavailable or recursive."
+msgstr "Un bloque reutilizable está oculto, no disponible o contiene una referencia recursiva."
+
+#: inc/Admin.php:1323
+msgid "Nested blocks exceeded the conversion depth limit."
+msgstr "Los bloques anidados superaron el límite de profundidad de conversión."
+
+#: inc/Admin.php:1324
+msgid "The block conversion limit was reached."
+msgstr "Se alcanzó el límite de bloques para la conversión."
+
+#: inc/Admin.php:1325
+msgid "Preview was shortened for display."
+msgstr "La vista previa se acortó para mostrarla."
+
+#: inc/Admin.php:1326
+#: inc/Admin.php:2185
+msgid "Start typing from 2 characters…"
+msgstr "Empieza a escribir a partir de 2 caracteres…"
+
+#: inc/Admin.php:1327
+msgid "Searching…"
+msgstr "Buscando…"
+
+#: inc/Admin.php:1328
+msgid "Nothing found for this query."
+msgstr "No se encontró nada para esta consulta."
+
+#: inc/Admin.php:1329
+msgid "Add to exclusions"
+msgstr "Añadir a exclusiones"
+
+#. translators: %s: Item title.
+#: inc/Admin.php:1331
+#, php-format
+msgid "Add \"%s\" to exclusions"
+msgstr "Añadir «%s» a exclusiones"
+
+#: inc/Admin.php:1334
+msgid "Search results updated."
+msgstr "Resultados de búsqueda actualizados."
+
+#. translators: %s: Item title.
+#: inc/Admin.php:1336
+#, php-format
+msgid "Added \"%s\" to exclusions."
+msgstr "«%s» se añadió a exclusiones."
+
+#. translators: %s: Item title.
+#: inc/Admin.php:1338
+#, php-format
+msgid "Removed \"%s\" from exclusions."
+msgstr "«%s» se quitó de las exclusiones."
+
+#: inc/Admin.php:1339
+msgid "Copied to clipboard."
+msgstr "Copiado al portapapeles."
+
+#: inc/Admin.php:1340
+msgid "Copy failed. Select and copy manually."
+msgstr "Error al copiar. Selecciona y copia manualmente."
+
+#: inc/Admin.php:1341
+msgid "Generating preview…"
+msgstr "Generando vista previa…"
+
+#: inc/Admin.php:1342
+msgid "Preview generated."
+msgstr "Vista previa generada."
+
+#: inc/Admin.php:1343
+msgid "Preview failed, please try again."
+msgstr "No se pudo generar la vista previa, inténtalo de nuevo."
+
+#: inc/Admin.php:1345
+msgid "Preview was truncated for display."
+msgstr "La vista previa se truncó para mostrarla."
+
+#: inc/Admin.php:1346
+msgid "Press Enter to search again."
+msgstr "Pulse Intro para repetir la búsqueda."
+
+#: inc/Admin.php:1347
+msgid "Removed from pinned content"
+msgstr "Se ha desfijado"
+
+#: inc/Admin.php:1374
+#: inc/Admin.php:1713
+#: inc/Settings.php:45
+#: inc/Settings.php:131
+msgid "Settings saved."
+msgstr "Ajustes guardados."
+
+#: inc/Admin.php:1392
+msgid "Automatic saving and undo require JavaScript. Use the button below to save."
+msgstr "El guardado automático y la función de deshacer requieren JavaScript. Use el botón de abajo para guardar los cambios."
+
+#: inc/Admin.php:1393
+msgid "Save changes"
+msgstr "Guardar cambios"
+
+#: inc/Admin.php:1424
+msgid "Enter at least 2 characters to search."
+msgstr "Introduce al menos 2 caracteres para buscar."
+
+#: inc/Admin.php:1430
+msgid "Post type is not allowed."
+msgstr "El tipo de contenido no está permitido."
+
+#: inc/Admin.php:1500
+msgid "Your session expired. Reload the settings and try again."
+msgstr "La sesión ha caducado. Vuelva a cargar los ajustes e inténtelo de nuevo."
+
+#: inc/Admin.php:1510
+msgid "The saved settings changed. Review them before checking again."
+msgstr "Los ajustes guardados han cambiado. Revíselos antes de repetir la comprobación."
+
+#: inc/Admin.php:1532
+msgid "No public item is available for this ID. Check the number or leave it blank to use an example."
+msgstr "No hay ningún contenido público disponible para este ID. Revise el número o deje el campo vacío para usar un ejemplo."
+
+#: inc/Admin.php:1565
+msgid "Select a valid index structure and content profile."
+msgstr "Seleccione una estructura de índice y un perfil de contenido válidos."
+
+#: inc/Admin.php:1612
+msgid "Select an exported type and enter at least two characters."
+msgstr "Seleccione un tipo exportado e introduzca al menos dos caracteres."
+
+#: inc/Admin.php:1659
+msgid "Confirm the restart to reset progress."
+msgstr "Confirme el reinicio para restablecer el progreso."
+
+#: inc/Admin.php:1683
+msgid "Your session has expired. Sign in again and reload the settings."
+msgstr "Su sesión ha caducado. Vuelva a iniciar sesión y a cargar los ajustes."
+
+#: inc/Admin.php:1706
+msgid "Settings payload is missing."
+msgstr "Faltan los datos de ajustes."
+
+#: inc/Admin.php:1711
+#: inc/Settings.php:138
+msgid "Settings could not be saved. Please try again."
+msgstr "No se pudieron guardar los ajustes. Inténtalo de nuevo."
+
+#: inc/Admin.php:1727
+msgid "Another rebuild is running. Wait a moment and try again."
+msgstr "Ya hay una regeneración en curso. Espere un momento y vuelva a intentarlo."
+
+#: inc/Admin.php:1730
+msgid "llms.txt regeneration could not be completed. Please try again."
+msgstr "No se pudo regenerar llms.txt. Vuelva a intentarlo."
+
+#: inc/Admin.php:1757
+#: inc/Admin.php:1774
+msgid "Return to checks"
+msgstr "Volver a las comprobaciones"
+
+#: inc/Admin.php:1786
+msgid "Enable .md endpoints for selected post types"
+msgstr "Activar endpoints .md para los tipos seleccionados"
+
+#: inc/Admin.php:1787
+msgid "Published items from the selected post types get Markdown export URLs."
+msgstr "Los elementos publicados de los tipos seleccionados reciben URL de exportación Markdown."
+
+#: inc/Admin.php:1799
+msgid "Serve Markdown when a client explicitly requests it"
+msgstr "Servir Markdown cuando un cliente lo solicite explícitamente"
+
+#: inc/Admin.php:1800
+msgid "Adds support for Accept: text/markdown on public singular URLs. Keep this disabled unless page caches and CDNs respect Vary: Accept."
+msgstr "Añade compatibilidad con Accept: text/markdown en URLs públicas individuales. Mantén esta opción desactivada salvo que las cachés de página y las CDN respeten Vary: Accept."
+
+#: inc/Admin.php:1812
 msgid "Add X-Robots-Tag: noindex header for .md endpoints"
 msgstr "Añadir encabezado X-Robots-Tag: noindex para endpoints .md"
 
-#: inc/Admin.php:1638
+#: inc/Admin.php:1813
+msgid "Discourages search engines from indexing Markdown export endpoints."
+msgstr "Disuade a los motores de búsqueda de indexar los endpoints de exportación Markdown."
+
+#: inc/Admin.php:1829
+msgid "Example: \"llm\" → /llm/{post_type}/{path}.md"
+msgstr "Ejemplo: «llm» → /llm/{post_type}/{path}.md"
+
+#: inc/Admin.php:1858
+msgid "Included"
+msgstr "Incluido"
+
+#: inc/Admin.php:1861
+msgid "Selected content can appear in each enabled format. Adding a type may publish new exports."
+msgstr "El contenido seleccionado se puede incluir en todos los formatos activos. Al añadir un tipo, se pueden publicar nuevas exportaciones."
+
+#: inc/Admin.php:1873
+msgid "Serve /llms.txt"
+msgstr "Servir /llms.txt"
+
+#: inc/Admin.php:1874
+msgid "Publishes the llms.txt index at the site root."
+msgstr "Publica el índice llms.txt en la raíz del sitio."
+
+#: inc/Admin.php:1886
 msgid "Send X-Robots-Tag: noindex for /llms.txt"
 msgstr "Enviar X-Robots-Tag: noindex para /llms.txt"
 
-#: inc/Admin.php:1744
+#: inc/Admin.php:1887
+msgid "Discourages search engines from indexing the llms.txt file itself."
+msgstr "Disuade a los motores de búsqueda de indexar el propio archivo llms.txt."
+
+#: inc/Admin.php:1905
+msgid "Auto (on publish/update)"
+msgstr "Automático (al publicar/actualizar)"
+
+#: inc/Admin.php:1909
+msgid "Manual only"
+msgstr "Solo manual"
+
+#: inc/Admin.php:1913
+msgid "In manual mode, use the button in the Checks section to rebuild llms.txt."
+msgstr "En el modo manual, use el botón de la sección «Comprobaciones» para volver a generar llms.txt."
+
+#: inc/Admin.php:1927
+msgid "How many latest items to list for each post type."
+msgstr "Cuántos elementos más recientes listar para cada tipo."
+
+#: inc/Admin.php:1938
+msgid "Add excerpt (if available) under each item in llms.txt"
+msgstr "Añadir extracto (si está disponible) debajo de cada elemento en llms.txt"
+
+#: inc/Admin.php:1939
+msgid "Uses post excerpts or generated summaries when available."
+msgstr "Usa extractos de entradas o resúmenes generados cuando están disponibles."
+
+#: inc/Admin.php:1946
+msgid "Show language labels in llms.txt and catalogs"
+msgstr "Mostrar etiquetas de idioma en llms.txt y en los catálogos"
+
+#: inc/Admin.php:1947
+msgid "Use the site language unless a language provider supplies a tag for each item."
+msgstr "Se usa el idioma del sitio, salvo que una extensión indique el idioma de cada elemento."
+
+#: inc/Admin.php:1962
+msgid "Same-site absolute URL or site-relative path. Default: /sitemap.xml"
+msgstr "URL absoluta del mismo sitio o ruta relativa al sitio. Predeterminado: /sitemap.xml"
+
+#: inc/Admin.php:1978
+msgid "Optional Markdown inserted into llms.txt between the site meta and the content sections. Heading markers are removed so this block cannot break the llms.txt section order."
+msgstr "Markdown opcional insertado en llms.txt entre los metadatos del sitio y las secciones de contenido. Se eliminan los marcadores de encabezado para que este bloque no rompa el orden de secciones de llms.txt."
+
+#: inc/Admin.php:1992
 msgid "Optional curated links for the llms.txt Essential section. One per line: Title | URL | Notes. URLs may be absolute or site-relative."
 msgstr "Enlaces seleccionados opcionales para la sección Esencial de llms.txt. Uno por línea: Título | URL | Notas. Las URL pueden ser absolutas o relativas al sitio."
 
-#: inc/Admin.php:1862
+#: inc/Admin.php:2013
+msgid "Search visibility"
+msgstr "Visibilidad en buscadores"
+
+#: inc/Admin.php:2017
+#: inc/Admin.php:2028
+msgid "Noindex"
+msgstr "Noindex"
+
+#: inc/Admin.php:2020
+msgid "The llms.txt noindex header controls whether search engines should index the file itself."
+msgstr "La cabecera noindex de llms.txt controla si los buscadores deben indexar el archivo."
+
+#: inc/Admin.php:2031
+msgid "Markdown endpoint headers are separate from normal WordPress post visibility."
+msgstr "Las cabeceras de los endpoints Markdown son independientes de la visibilidad normal de las entradas de WordPress."
+
+#: inc/Admin.php:2035
+#: inc/Llms.php:527
+#: inc/Llms.php:619
+msgid "Sitemap"
+msgstr "Sitemap"
+
+#: inc/Admin.php:2036
+msgid "Configured"
+msgstr "Configurado"
+
+#: inc/Admin.php:2039
+msgid "Open sitemap"
+msgstr "Abrir sitemap"
+
+#: inc/Admin.php:2043
+msgid "robots.txt"
+msgstr "robots.txt"
+
+#: inc/Admin.php:2044
+msgid "Manual policy"
+msgstr "Política manual"
+
+#: inc/Admin.php:2046
+msgid "LLM Friendly does not edit robots.txt automatically."
+msgstr "LLM Friendly no edita robots.txt automáticamente."
+
+#: inc/Admin.php:2047
+msgid "Open robots.txt"
+msgstr "Abrir robots.txt"
+
+#: inc/Admin.php:2054
+msgid "OAI-SearchBot: ChatGPT Search"
+msgstr "OAI-SearchBot: búsqueda de ChatGPT"
+
+#: inc/Admin.php:2055
+msgid "Allow OAI-SearchBot when you want eligible pages to appear in ChatGPT search answers. This is independent from GPTBot training policy."
+msgstr "Permite OAI-SearchBot si quieres que las páginas aptas aparezcan en las respuestas de búsqueda de ChatGPT. Esto es independiente de la política de entrenamiento de GPTBot."
+
+#: inc/Admin.php:2056
+msgid "Example: allow ChatGPT Search"
+msgstr "Ejemplo: permitir la búsqueda de ChatGPT"
+
+#: inc/Admin.php:2059
+#: inc/Admin.php:2067
+#: inc/Admin.php:2075
+msgid "OpenAI crawler documentation"
+msgstr "Documentación de crawlers de OpenAI"
+
+#: inc/Admin.php:2062
+msgid "GPTBot: OpenAI training"
+msgstr "GPTBot: entrenamiento de OpenAI"
+
+#: inc/Admin.php:2063
+msgid "Use GPTBot separately when deciding whether crawled content may be used to train OpenAI generative AI foundation models."
+msgstr "Configura GPTBot por separado al decidir si el contenido rastreado puede usarse para entrenar modelos fundacionales de IA generativa de OpenAI."
+
+#: inc/Admin.php:2064
+msgid "Example: block OpenAI training"
+msgstr "Ejemplo: bloquear el entrenamiento de OpenAI"
+
+#: inc/Admin.php:2070
+msgid "ChatGPT-User: user-requested access"
+msgstr "ChatGPT-User: acceso solicitado por el usuario"
+
+#: inc/Admin.php:2071
+msgid "ChatGPT-User is used for user-initiated requests in ChatGPT. OpenAI says robots.txt rules may not apply to these requests, so do not treat it as an automatic crawler policy."
+msgstr "ChatGPT-User se utiliza para solicitudes iniciadas por el usuario en ChatGPT. OpenAI indica que las reglas de robots.txt pueden no aplicarse a estas solicitudes, así que no lo trates como una política de rastreo automático."
+
+#: inc/Admin.php:2078
+msgid "Googlebot: Search and AI features"
+msgstr "Googlebot: Búsqueda y funciones de IA"
+
+#: inc/Admin.php:2079
+msgid "Google says llms.txt and Markdown are not specially used for AI Overviews or AI Mode. Normal Search crawling, indexing, and snippet eligibility still apply."
+msgstr "Google indica que llms.txt y Markdown no se usan de forma especial para AI Overviews ni AI Mode. El rastreo, la indexación y la aptitud para fragmentos normales de la Búsqueda siguen siendo aplicables."
+
+#: inc/Admin.php:2080
+msgid "Example: allow Google Search crawling"
+msgstr "Ejemplo: permitir el rastreo de Google Search"
+
+#: inc/Admin.php:2083
+msgid "Google AI feature guidance"
+msgstr "Guía de funciones de IA de Google"
+
+#: inc/Admin.php:2086
+msgid "Google-Extended: Gemini training and grounding"
+msgstr "Google-Extended: entrenamiento y grounding de Gemini"
+
+#: inc/Admin.php:2087
+msgid "Use Google-Extended to limit training future Gemini models and grounding in some Google AI systems outside Search. Google says this token does not affect Search inclusion or ranking."
+msgstr "Usa Google-Extended para limitar el entrenamiento de futuros modelos Gemini y el grounding en algunos sistemas de IA de Google fuera de la Búsqueda. Google indica que este token no afecta la inclusión en la Búsqueda ni el posicionamiento."
+
+#: inc/Admin.php:2088
+msgid "Example: block Google-Extended"
+msgstr "Ejemplo: bloquear Google-Extended"
+
+#: inc/Admin.php:2091
+msgid "Google-Extended documentation"
+msgstr "Documentación de Google-Extended"
+
+#: inc/Admin.php:2097
+msgid "Crawler policy examples"
+msgstr "Ejemplos de política para crawlers"
+
+#: inc/Admin.php:2098
+msgid "Use these snippets as starting points for manual robots.txt edits. Combine them with your own private paths, CDN rules, and legal/content policy."
+msgstr "Usa estos fragmentos como punto de partida para editar robots.txt manualmente. Combínalos con tus rutas privadas, reglas de CDN y políticas legales o de contenido."
+
+#: inc/Admin.php:2099
+msgid "Discovery, search indexing, crawler access, and AI training or licensing permissions are separate controls. llms.txt and Markdown exports do not grant usage rights."
+msgstr "El descubrimiento, la indexación de búsqueda, el acceso de rastreadores y los permisos de entrenamiento o licencia de IA son controles independientes. llms.txt y los exports Markdown no conceden derechos de uso."
+
+#: inc/Admin.php:2108
+msgid "robots.txt syntax guide"
+msgstr "Guía de sintaxis de robots.txt"
+
+#: inc/Admin.php:2118
 msgid "Recommended robots.txt policy depends on your content strategy; this plugin only surfaces the decision points."
 msgstr "La política recomendada de robots.txt depende de tu estrategia de contenido; este plugin solo muestra los puntos de decisión."
 
+#: inc/Admin.php:2135
+msgid "Select at least one post type above to manage exclusions."
+msgstr "Selecciona al menos un tipo arriba para gestionar exclusiones."
+
+#. translators: %d: Number of excluded items.
+#: inc/Admin.php:2170
+#, php-format
+msgid "%d excluded item"
+msgid_plural "%d excluded items"
+msgstr[0] "%d elemento excluido"
+msgstr[1] "%d elementos excluidos"
+
+#: inc/Admin.php:2175
+msgid "Removing an exclusion can make that item available for export."
+msgstr "Si quita una exclusión, el contenido podría volver a exportarse."
+
+#: inc/Admin.php:2176
+msgid "Clear this type"
+msgstr "Vaciar este tipo"
+
+#: inc/Admin.php:2180
+msgid "Search by title"
+msgstr "Buscar por título"
+
+#: inc/Admin.php:2189
+msgid "Currently excluded"
+msgstr "Actualmente excluidos"
+
+#: inc/Admin.php:2225
+msgid "If empty, uses WordPress setting: Site Title."
+msgstr "Si está vacío, se usa el ajuste de WordPress: «Título del sitio»."
+
+#: inc/Admin.php:2239
+msgid "If empty, uses WordPress setting: Tagline."
+msgstr "Si está vacío, se usa el ajuste de WordPress: «Descripción corta»."
+
+#: inc/Admin.php:2253
+msgid "If empty, Markdown metadata uses the post author display name."
+msgstr "Si está vacío, los metadatos Markdown usan el nombre visible del autor de la entrada."
+
+#: inc/Admin.php:2280
+msgid "Shorten the text to fit the limit. Your draft is still here."
+msgstr "Acorte el texto hasta el límite indicado. El borrador sigue en el campo."
+
+#: inc/Admin.php:2281
+msgid "Could not verify the LLM Friendly fields. Copy your draft and try saving the post again."
+msgstr "No se han podido comprobar los campos de LLM Friendly. Copie el texto y vuelva a guardar la entrada."
+
+#: inc/Admin.php:2282
+msgid "Save the post to apply these changes."
+msgstr "Guarde la entrada para aplicar los cambios."
+
+#: inc/Admin.php:2283
+msgid "Save the source changes before confirming the manual version."
+msgstr "Guarde los cambios del original antes de confirmar la versión manual."
+
+#: inc/Admin.php:2284
+msgid "LLM Friendly fields saved."
+msgstr "Se han guardado los campos de LLM Friendly."
+
+#: inc/Admin.php:2288
+msgid "Markdown override (LLM Friendly)"
+msgstr "Anulación de Markdown (LLM Friendly)"
+
+#: inc/Admin.php:2324
+msgid "Open Markdown in a new tab"
+msgstr "Abrir Markdown en otra pestaña"
+
+#: inc/Admin.php:2333
+msgid "Leave empty to export the post content. You can paste plain Markdown or Gutenberg block markup (<!-- wp: ... -->)."
+msgstr "Déjalo vacío para exportar el contenido de la entrada. Puedes pegar Markdown simple o marcado de bloques de Gutenberg (<!-- wp: ... -->)."
+
+#: inc/Admin.php:2336
+msgid "I reviewed this override against the current source."
+msgstr "He revisado esta versión manual con el contenido original actual."
+
+#: inc/Admin.php:2340
+#: inc/Admin.php:2456
+msgid "One-line description"
+msgstr "Descripción en una línea"
+
+#: inc/Admin.php:2343
+msgid "Leave empty to use the SEO description, excerpt or a generated summary."
+msgstr "Deje el campo vacío para usar la descripción SEO, el extracto o un resumen automático."
+
+#: inc/Admin.php:2352
+msgid "Characters used / limit"
+msgstr "Caracteres usados / límite"
+
+#: inc/Admin.php:2380
+msgid "You can prepare these fields now. Export requires a public post without a password."
+msgstr "Puede completar estos campos ahora. Para exportar, la entrada debe ser pública y no tener contraseña."
+
+#: inc/Admin.php:2382
+msgid "This post is excluded. You can still edit these fields."
+msgstr "Se ha excluido esta entrada de la exportación. Puede seguir editando los campos."
+
+#: inc/Admin.php:2388
+msgid "Markdown includes the description in its metadata."
+msgstr "Los metadatos de Markdown incluyen la descripción."
+
+#: inc/Admin.php:2388
+msgid "Markdown export is unavailable for this post."
+msgstr "La exportación a Markdown no está disponible para esta entrada."
+
+#: inc/Admin.php:2390
+msgid "This post is not eligible for llms.txt."
+msgstr "Esta entrada no cumple los requisitos para incluirse en llms.txt."
+
+#: inc/Admin.php:2392
+msgid "The catalog and any listing in llms.txt include the description."
+msgstr "La descripción aparece en el catálogo y también en llms.txt si se incluye la entrada."
+
+#: inc/Admin.php:2394
+msgid "Descriptions are disabled in llms.txt."
+msgstr "Se han desactivado las descripciones en llms.txt."
+
+#: inc/Admin.php:2394
+msgid "Recent entries in llms.txt include the description."
+msgstr "Las entradas recientes de llms.txt incluyen la descripción."
+
+#. translators: %s: human-readable description source.
+#: inc/Admin.php:2402
+#, php-format
+msgid "Description source: %s"
+msgstr "Origen de la descripción: %s"
+
+#: inc/Admin.php:2434
+msgid "Your session or permissions changed. Copy the text, reopen the editor and try again."
+msgstr "Han cambiado la sesión o los permisos. Copie el texto, abra de nuevo el editor e inténtelo otra vez."
+
+#: inc/Admin.php:2436
+msgid "Export for this post type is no longer enabled. Keep a copy of your text and contact the site administrator."
+msgstr "Se ha desactivado la exportación de este tipo de contenido. Guarde una copia del texto y consulte con la administración del sitio."
+
+#: inc/Admin.php:2463
+msgid "Check the LLM Friendly fields"
+msgstr "Revise los campos de LLM Friendly"
+
+#: inc/Admin.php:2491
+msgid "These fields changed elsewhere. Copy your edits and reopen the post to compare versions."
+msgstr "Estos campos se han modificado en otro lugar. Copie sus cambios y vuelva a abrir la entrada para comparar las versiones."
+
+#: inc/Admin.php:2502
+msgid "Manual Markdown exceeds the character limit. Shorten it and save again."
+msgstr "La versión manual de Markdown supera el límite de caracteres. Acórtela y vuelva a guardar la entrada."
+
+#: inc/Admin.php:2506
+msgid "Some markup is not allowed. Remove it or ask an administrator to review the text."
+msgstr "Parte del marcado no está permitido. Elimínelo o pida a un administrador que revise el texto."
+
+#: inc/Admin.php:2513
+msgid "The description exceeds the character limit. Shorten it and save again."
+msgstr "La descripción supera el límite de caracteres. Acórtela y vuelva a guardar la entrada."
+
+#: inc/Admin.php:2517
+msgid "Use plain text in the description and save again."
+msgstr "Use texto sin formato en la descripción y vuelva a guardar la entrada."
+
+#: inc/Admin.php:2531
+msgid "The source or manual version changed. Review the latest version and confirm again."
+msgstr "Ha cambiado el original o la versión manual. Revise la última versión y confirme de nuevo."
+
+#: inc/Admin.php:2535
+msgid "Could not save the description. Check the text and save the post again."
+msgstr "No se ha podido guardar la descripción. Revise el texto y vuelva a guardar la entrada."
+
+#: inc/Admin.php:2542
+msgid "Could not save the review status. Check the manual version and try again."
+msgstr "No se ha podido guardar el estado de revisión. Revise la versión manual e inténtelo de nuevo."
+
+#: inc/Admin.php:2550
+msgid "Could not save the manual Markdown. Keep a copy and save the post again."
+msgstr "No se ha podido guardar la versión manual de Markdown. Conserve una copia y vuelva a guardar la entrada."
+
+#. translators: %s: modification date in YYYY-MM-DD format.
+#: inc/Catalog.php:199
+#, php-format
+msgid "Updated %s."
+msgstr "Actualizado el %s."
+
+#. translators: %s: canonical URL of the source page.
+#: inc/Catalog.php:202
+#, php-format
+msgid "Canonical URL: %s"
+msgstr "URL canónica: %s"
+
+#: inc/Catalog.php:315
+msgid "No public items are pinned."
+msgstr "No hay contenidos públicos fijados."
+
+#: inc/Catalog.php:338
+msgid "No public topics on this page."
+msgstr "No hay temas públicos en esta página."
+
+#: inc/Catalog.php:340
+#: inc/Llms.php:668
+msgid "All content in this type"
+msgstr "Todo el contenido de este tipo"
+
+#: inc/Catalog.php:340
+msgid "Topic catalog is being built."
+msgstr "Se está generando el catálogo de temas."
+
+#: inc/Catalog.php:351
+msgid "No public items on this page. Continue to the next page."
+msgstr "No hay contenidos públicos en esta página. Pase a la siguiente página."
+
+#: inc/Catalog.php:352
+msgid "No public items on this page."
+msgstr "No hay contenidos públicos en esta página."
+
+#: inc/Catalog.php:361
+msgid "Next page"
+msgstr "Página siguiente"
+
+#: inc/Catalog.php:374
+msgid "Public content selected for LLM access."
+msgstr "Contenido público seleccionado para el acceso de LLM."
+
+#: inc/Catalog.php:375
+msgid "Links"
+msgstr "Enlaces"
+
+#: inc/Catalog.php:397
+#: inc/Exporter.php:315
+#: inc/Llms.php:411
+msgid "Not Found"
+msgstr "No encontrado"
+
+#: inc/Catalog.php:401
+#: inc/Llms.php:526
+#: inc/Llms.php:618
+msgid "Home"
+msgstr "Inicio"
+
+#: inc/Diagnostics.php:191
+msgid "The generated URL is outside this site."
+msgstr "La URL generada está fuera de este sitio."
+
+#: inc/Diagnostics.php:195
+msgid "The site could not complete the HTTP check."
+msgstr "El sitio no pudo completar la comprobación HTTP."
+
 #. translators: %s: Embed provider name.
-#: inc/Exporter.php:977
+#: inc/Exporter.php:989
 #, php-format
 msgid "Embed: %s"
 msgstr "Incrustado: %s"
 
-#: inc/Exporter.php:980
+#: inc/Exporter.php:992
 msgid "Embedded content"
 msgstr "Contenido incrustado"
 
-#: inc/Exporter.php:1434
-#: inc/Exporter.php:1480
+#: inc/Exporter.php:1446
+#: inc/Exporter.php:1492
 msgid "image"
 msgstr "imagen"
+
+#: inc/Llms.php:495
+#: inc/Llms.php:613
+msgid "LLM-friendly index of this website."
+msgstr "Índice compatible con LLM de este sitio web."
 
 #: inc/Llms.php:522
 #: inc/Llms.php:633
@@ -389,20 +1674,8 @@ msgstr "Enlaces principales"
 
 #: inc/Llms.php:526
 #: inc/Llms.php:618
-msgid "Home"
-msgstr "Inicio"
-
-#: inc/Llms.php:526
-#: inc/Llms.php:618
 msgid "Website home page"
 msgstr "Página de inicio del sitio"
-
-#: inc/Admin.php:711
-#: inc/Admin.php:1779
-#: inc/Llms.php:527
-#: inc/Llms.php:619
-msgid "Sitemap"
-msgstr "Sitemap"
 
 #: inc/Llms.php:527
 #: inc/Llms.php:619
@@ -424,6 +1697,22 @@ msgstr "Feed de actualizaciones recientes"
 msgid "Essential"
 msgstr "Esencial"
 
+#. translators: 1: modified date, 2: canonical url
+#: inc/Llms.php:565
+#, php-format
+msgid "Updated %1$s. Canonical URL: %2$s"
+msgstr "Actualizado el %1$s. URL canónica: %2$s"
+
+#. translators: 1: modified date
+#: inc/Llms.php:573
+#, php-format
+msgid "Updated %1$s."
+msgstr "Actualizado el %1$s."
+
+#: inc/Llms.php:621
+msgid "All selected public content, with topic indexes and pagination."
+msgstr "Todo el contenido público seleccionado, con índices temáticos y paginación."
+
 #: inc/Llms.php:776
 msgid "Front page content"
 msgstr "Contenido de la portada"
@@ -437,933 +1726,106 @@ msgid "Privacy policy"
 msgstr "Política de privacidad"
 
 #. translators: 1: label for the special page, 2: canonical URL
-#: inc/Llms.php:804
+#: inc/Llms.php:799
 #, php-format
 msgid "%1$s. Canonical URL: %2$s"
 msgstr "%1$s. URL canónica: %2$s"
 
-#: inc/Admin.php:142
-#: inc/Admin.php:401
-#: inc/Admin.php:777
-msgid "Exclusions"
-msgstr "Exclusiones"
-
-#. translators: %s: Item title.
-#: inc/Admin.php:1087
-#: inc/Admin.php:1200
+#. translators: %d: Post ID.
+#: inc/Markdown.php:29
 #, php-format
-msgid "Remove \"%s\" from exclusions"
-msgstr "Quitar «%s» de las exclusiones"
+msgid "Item #%d"
+msgstr "Elemento n.º %d"
 
-#. translators: %s: Item title.
-#: inc/Admin.php:1198
-#, php-format
-msgid "Add \"%s\" to exclusions"
-msgstr "Añadir «%s» a exclusiones"
-
-#: inc/Admin.php:1201
-msgid "Search results updated."
-msgstr "Resultados de búsqueda actualizados."
-
-#. translators: %s: Item title.
-#: inc/Admin.php:1203
-#, php-format
-msgid "Added \"%s\" to exclusions."
-msgstr "«%s» se añadió a exclusiones."
-
-#. translators: %s: Item title.
-#: inc/Admin.php:1205
-#, php-format
-msgid "Removed \"%s\" from exclusions."
-msgstr "«%s» se quitó de las exclusiones."
-
-#: inc/Admin.php:1537
-msgid "Published items from the selected post types get Markdown export URLs."
-msgstr "Los elementos publicados de los tipos seleccionados reciben URL de exportación Markdown."
-
-#: inc/Admin.php:1563
-msgid "Discourages search engines from indexing Markdown export endpoints."
-msgstr "Disuade a los motores de búsqueda de indexar los endpoints de exportación Markdown."
-
-#: inc/Admin.php:1626
-msgid "Publishes the llms.txt index at the site root."
-msgstr "Publica el índice llms.txt en la raíz del sitio."
-
-#: inc/Admin.php:1639
-msgid "Discourages search engines from indexing the llms.txt file itself."
-msgstr "Disuade a los motores de búsqueda de indexar el propio archivo llms.txt."
-
-#: inc/Admin.php:1691
-msgid "Uses post excerpts or generated summaries when available."
-msgstr "Usa extractos de entradas o resúmenes generados cuando están disponibles."
-
-#: inc/Admin.php:1730
-msgid "Optional Markdown inserted into llms.txt between the site meta and the content sections. Heading markers are removed so this block cannot break the llms.txt section order."
-msgstr "Markdown opcional insertado en llms.txt entre los metadatos del sitio y las secciones de contenido. Se eliminan los marcadores de encabezado para que este bloque no rompa el orden de secciones de llms.txt."
-
-#: inc/Admin.php:1884
-msgid "Find items by title in real time, add them to the exclusion list, and remove them with one click. Excluded items are omitted from llms.txt and Markdown exports."
-msgstr "Busca elementos por título en tiempo real, añádelos a la lista de exclusión y elimínalos con un clic. Los elementos excluidos se omiten de llms.txt y de las exportaciones Markdown."
-
-#: inc/Admin.php:398
-#: inc/Admin.php:650
-msgid "Overview"
-msgstr "Resumen"
-
-#: inc/Admin.php:399
-#: inc/Admin.php:656
-#: inc/Admin.php:738
-#: inc/Admin.php:1165
-#: inc/Admin.php:1772
-msgid "Markdown exports"
-msgstr "Exportaciones Markdown"
-
-#: inc/Admin.php:400
-#: inc/Admin.php:670
-#: inc/Admin.php:762
-msgid "Content scope"
-msgstr "Alcance del contenido"
-
-#: inc/Admin.php:403
-#: inc/Admin.php:900
-msgid "Site metadata"
-msgstr "Metadatos del sitio"
-
-#: inc/Admin.php:457
-msgid "LLM access settings"
-msgstr "Ajustes de acceso para LLM"
-
-#: inc/Admin.php:459
-msgid "Control Markdown exports, llms.txt, AI crawler guidance, and exclusions from one place."
-msgstr "Controla las exportaciones Markdown, llms.txt, las indicaciones para rastreadores de IA y las exclusiones desde un solo lugar."
-
-#: inc/Admin.php:462
-#: inc/Admin.php:882
-msgid "Open llms.txt"
-msgstr "Abrir llms.txt"
-
-#: inc/Admin.php:463
-msgid "Copy llms.txt URL"
-msgstr "Copiar URL de llms.txt"
-
-#: inc/Admin.php:464
-msgid "Copy Markdown pattern"
-msgstr "Copiar patrón Markdown"
-
-#: inc/Admin.php:476
-msgid "LLM Friendly settings sections"
-msgstr "Secciones de ajustes de LLM Friendly"
-
-#: inc/Admin.php:560
-#: inc/Admin.php:1215
-msgid "Cached"
-msgstr "En caché"
-
-#: inc/Admin.php:563
-#: inc/Admin.php:657
-#: inc/Admin.php:659
-#: inc/Admin.php:664
-#: inc/Admin.php:666
-#: inc/Admin.php:1218
-msgid "Disabled"
-msgstr "Desactivado"
-
-#: inc/Admin.php:566
-#: inc/Admin.php:1217
-msgid "Needs regeneration"
-msgstr "Necesita regeneración"
-
-#: inc/Admin.php:569
-#: inc/Admin.php:1216
-msgid "Not cached"
-msgstr "Sin caché"
-
-#: inc/Admin.php:651
-msgid "Current saved state for public AI-readable endpoints and export coverage."
-msgstr "Estado guardado actual de los endpoints públicos legibles por IA y la cobertura de exportación."
-
-#: inc/Admin.php:657
-#: inc/Admin.php:659
-#: inc/Admin.php:666
-msgid "Enabled"
-msgstr "Activado"
-
-#: inc/Admin.php:664
-msgid "Published"
-msgstr "Publicado"
-
-#. translators: %d: Number of selected post types.
-#: inc/Admin.php:673
-#, php-format
-msgid "%d post type"
-msgid_plural "%d post types"
-msgstr[0] "%d tipo de contenido"
-msgstr[1] "%d tipos de contenido"
-
-#. translators: %d: Number of excluded items.
-#: inc/Admin.php:678
-#: inc/Admin.php:1919
-#, php-format
-msgid "%d excluded item"
-msgid_plural "%d excluded items"
-msgstr[0] "%d elemento excluido"
-msgstr[1] "%d elementos excluidos"
-
-#: inc/Admin.php:681
-msgid "Ready"
-msgstr "Listo"
-
-#: inc/Admin.php:681
-msgid "Needs setup"
-msgstr "Requiere configuración"
-
-#: inc/Admin.php:685
-msgid "Cache"
-msgstr "Caché"
-
-#: inc/Admin.php:687
-msgid "Manual regeneration mode"
-msgstr "Modo de regeneración manual"
-
-#: inc/Admin.php:687
-msgid "Auto regeneration mode"
-msgstr "Modo de regeneración automática"
-
-#: inc/Admin.php:692
-msgid "Regeneration"
-msgstr "Regeneración"
-
-#: inc/Admin.php:693
-msgid "Automatic"
-msgstr "Automática"
-
-#: inc/Admin.php:694
-msgid "Use Maintenance to rebuild llms.txt."
-msgstr "Usa Mantenimiento para reconstruir llms.txt."
-
-#: inc/Admin.php:694
-msgid "Cache rebuilds after publish/update events."
-msgstr "La caché se reconstruye tras eventos de publicación o actualización."
-
-#: inc/Admin.php:695
-msgid "Manual"
-msgstr "Manual"
-
-#: inc/Admin.php:695
-msgid "Auto"
-msgstr "Automático"
-
-#: inc/Admin.php:699
-msgid "Noindex headers"
-msgstr "Cabeceras noindex"
-
-#: inc/Admin.php:700
-#: inc/Admin.php:714
-#: inc/Admin.php:1780
-msgid "Configured"
-msgstr "Configurado"
-
-#: inc/Admin.php:700
-#: inc/Admin.php:707
-#: inc/Admin.php:1766
-#: inc/Admin.php:1773
-msgid "Indexable"
-msgstr "Indexable"
-
-#. translators: 1: Markdown endpoint indexability, 2: llms.txt indexability.
-#: inc/Admin.php:703
-#, php-format
-msgid "Markdown: %1$s. llms.txt: %2$s."
-msgstr "Markdown: %1$s. llms.txt: %2$s."
-
-#: inc/Admin.php:704
-#: inc/Admin.php:705
-msgid "noindex"
-msgstr "noindex"
-
-#: inc/Admin.php:704
-#: inc/Admin.php:705
-msgid "indexable"
-msgstr "indexable"
-
-#: inc/Admin.php:707
-#: inc/Admin.php:1766
-#: inc/Admin.php:1773
-msgid "Noindex"
-msgstr "Noindex"
-
-#: inc/Admin.php:713
-msgid "Used as the sitemap reference in generated llms.txt."
-msgstr "Se usa como referencia de sitemap en el llms.txt generado."
-
-#: inc/Admin.php:721
-msgid "llms.txt URL"
-msgstr "URL de llms.txt"
-
-#: inc/Admin.php:724
-msgid "Copy"
-msgstr "Copiar"
-
-#: inc/Admin.php:739
-msgid "Configure per-item .md endpoints and their indexing behavior."
-msgstr "Configura endpoints .md por elemento y su comportamiento de indexación."
-
-#: inc/Admin.php:747
-msgid "Current pattern"
-msgstr "Patrón actual"
-
-#: inc/Admin.php:749
-msgid "Copy pattern"
-msgstr "Copiar patrón"
-
-#: inc/Admin.php:763
-msgid "Choose which public content types are exported and listed for AI readers."
-msgstr "Elige qué tipos de contenido público se exportan y se listan para lectores de IA."
-
-#: inc/Admin.php:778
-msgid "Exclude individual items from llms.txt and Markdown exports without changing their WordPress visibility."
-msgstr "Excluye elementos individuales de llms.txt y de las exportaciones Markdown sin cambiar su visibilidad en WordPress."
-
-#: inc/Admin.php:793
-msgid "Control the public llms.txt index, content density, and generated helper sections."
-msgstr "Controla el índice público llms.txt, la densidad de contenido y las secciones auxiliares generadas."
-
-#: inc/Admin.php:805
-msgid "Custom Markdown block"
-msgstr "Bloque Markdown personalizado"
-
-#: inc/Admin.php:876
-msgid "Generated preview"
-msgstr "Vista previa generada"
-
-#: inc/Admin.php:877
-msgid "Preview uses saved settings and never updates the cache."
-msgstr "La vista previa usa los ajustes guardados y nunca actualiza la caché."
-
-#: inc/Admin.php:880
-msgid "Load / refresh preview"
-msgstr "Cargar/actualizar vista previa"
-
-#: inc/Admin.php:881
-msgid "Copy content"
-msgstr "Copiar contenido"
-
-#: inc/Admin.php:885
-msgid "Preview uses saved settings. Save changes to preview edits."
-msgstr "La vista previa usa los ajustes guardados. Guarda los cambios para previsualizar las ediciones."
-
-#: inc/Admin.php:887
-msgid "Load the preview to inspect generated llms.txt content."
-msgstr "Carga la vista previa para revisar el contenido generado de llms.txt."
-
-#: inc/Admin.php:901
-msgid "Override the site-level metadata used in generated Markdown and llms.txt output."
-msgstr "Sobrescribe los metadatos del sitio usados en Markdown generado y llms.txt."
-
-#: inc/Admin.php:918
-msgid "Review indexability and crawler policy decisions. This plugin never edits robots.txt automatically."
-msgstr "Revisa la indexabilidad y las decisiones de política de rastreadores. Este plugin nunca edita robots.txt automáticamente."
-
-#: inc/Admin.php:933
-msgid "Run manual actions that are separate from settings save."
-msgstr "Ejecuta acciones manuales separadas del guardado de ajustes."
-
-#: inc/Admin.php:1208
-msgid "Copied to clipboard."
-msgstr "Copiado al portapapeles."
-
-#: inc/Admin.php:1209
-msgid "Copy failed. Select and copy manually."
-msgstr "Error al copiar. Selecciona y copia manualmente."
-
-#: inc/Admin.php:1210
-msgid "Generating preview…"
-msgstr "Generando vista previa…"
-
-#: inc/Admin.php:1211
-msgid "Preview generated."
-msgstr "Vista previa generada."
-
-#: inc/Admin.php:1212
-msgid "Preview failed, please try again."
-msgstr "No se pudo generar la vista previa, inténtalo de nuevo."
-
-#: inc/Admin.php:1213
-msgid "llms.txt is disabled in saved settings."
-msgstr "llms.txt está desactivado en los ajustes guardados."
-
-#: inc/Admin.php:1214
-msgid "Preview was truncated for display."
-msgstr "La vista previa se truncó para mostrarla."
-
-#: inc/Admin.php:1219
-#: inc/Admin.php:1272
-msgid "Unsaved changes"
-msgstr "Cambios sin guardar"
-
-#: inc/Admin.php:1223
-#: inc/Admin.php:1890
-msgid "Exclusions changed. Save settings to apply."
-msgstr "Exclusiones modificadas. Guarda los ajustes para aplicarlas."
-
-#: inc/Admin.php:1224
-#: inc/Admin.php:1924
-msgid "Clear this type"
-msgstr "Vaciar este tipo"
-
-#: inc/Admin.php:1274
-msgid "Discard changes"
-msgstr "Descartar cambios"
-
-#: inc/Admin.php:1609
-msgid "Included"
-msgstr "Incluido"
-
-#: inc/Admin.php:1765
-msgid "Search visibility"
-msgstr "Visibilidad en buscadores"
-
-#: inc/Admin.php:1768
-msgid "The llms.txt noindex header controls whether search engines should index the file itself."
-msgstr "La cabecera noindex de llms.txt controla si los buscadores deben indexar el archivo."
-
-#: inc/Admin.php:1775
-msgid "Markdown endpoint headers are separate from normal WordPress post visibility."
-msgstr "Las cabeceras de los endpoints Markdown son independientes de la visibilidad normal de las entradas de WordPress."
-
-#: inc/Admin.php:1783
-msgid "Open sitemap"
-msgstr "Abrir sitemap"
-
-#: inc/Admin.php:1787
-msgid "robots.txt"
-msgstr "robots.txt"
-
-#: inc/Admin.php:1788
-msgid "Manual policy"
-msgstr "Política manual"
-
-#: inc/Admin.php:1790
-msgid "LLM Friendly does not edit robots.txt automatically."
-msgstr "LLM Friendly no edita robots.txt automáticamente."
-
-#: inc/Admin.php:1791
-msgid "Open robots.txt"
-msgstr "Abrir robots.txt"
-
-#: inc/Admin.php:1220
-msgid "Saving settings..."
-msgstr "Guardando ajustes..."
-
-#: inc/Admin.php:1221
-#: inc/Admin.php:1489
-msgid "Settings saved."
-msgstr "Ajustes guardados."
-
-#: inc/Admin.php:1222
-#: inc/Admin.php:1484
-msgid "Settings could not be saved. Please try again."
-msgstr "No se pudieron guardar los ajustes. Inténtalo de nuevo."
-
-#: inc/Admin.php:1478
-msgid "Settings payload is missing."
-msgstr "Faltan los datos de ajustes."
-
-#: inc/Admin.php:1798
-msgid "OAI-SearchBot: ChatGPT Search"
-msgstr "OAI-SearchBot: búsqueda de ChatGPT"
-
-#: inc/Admin.php:1799
-msgid "Allow OAI-SearchBot when you want eligible pages to appear in ChatGPT search answers. This is independent from GPTBot training policy."
-msgstr "Permite OAI-SearchBot si quieres que las páginas aptas aparezcan en las respuestas de búsqueda de ChatGPT. Esto es independiente de la política de entrenamiento de GPTBot."
-
-#: inc/Admin.php:1800
-msgid "Example: allow ChatGPT Search"
-msgstr "Ejemplo: permitir la búsqueda de ChatGPT"
-
-#: inc/Admin.php:1803
-#: inc/Admin.php:1811
-#: inc/Admin.php:1819
-msgid "OpenAI crawler documentation"
-msgstr "Documentación de crawlers de OpenAI"
-
-#: inc/Admin.php:1806
-msgid "GPTBot: OpenAI training"
-msgstr "GPTBot: entrenamiento de OpenAI"
-
-#: inc/Admin.php:1807
-msgid "Use GPTBot separately when deciding whether crawled content may be used to train OpenAI generative AI foundation models."
-msgstr "Configura GPTBot por separado al decidir si el contenido rastreado puede usarse para entrenar modelos fundacionales de IA generativa de OpenAI."
-
-#: inc/Admin.php:1808
-msgid "Example: block OpenAI training"
-msgstr "Ejemplo: bloquear el entrenamiento de OpenAI"
-
-#: inc/Admin.php:1822
-msgid "Googlebot: Search and AI features"
-msgstr "Googlebot: Búsqueda y funciones de IA"
-
-#: inc/Admin.php:1824
-msgid "Example: allow Google Search crawling"
-msgstr "Ejemplo: permitir el rastreo de Google Search"
-
-#: inc/Admin.php:1827
-msgid "Google AI feature guidance"
-msgstr "Guía de funciones de IA de Google"
-
-#: inc/Admin.php:1830
-msgid "Google-Extended: Gemini training and grounding"
-msgstr "Google-Extended: entrenamiento y grounding de Gemini"
-
-#: inc/Admin.php:1831
-msgid "Use Google-Extended to limit training future Gemini models and grounding in some Google AI systems outside Search. Google says this token does not affect Search inclusion or ranking."
-msgstr "Usa Google-Extended para limitar el entrenamiento de futuros modelos Gemini y el grounding en algunos sistemas de IA de Google fuera de la Búsqueda. Google indica que este token no afecta la inclusión en la Búsqueda ni el posicionamiento."
-
-#: inc/Admin.php:1832
-msgid "Example: block Google-Extended"
-msgstr "Ejemplo: bloquear Google-Extended"
-
-#: inc/Admin.php:1835
-msgid "Google-Extended documentation"
-msgstr "Documentación de Google-Extended"
-
-#: inc/Admin.php:1841
-msgid "Crawler policy examples"
-msgstr "Ejemplos de política para crawlers"
-
-#: inc/Admin.php:1842
-msgid "Use these snippets as starting points for manual robots.txt edits. Combine them with your own private paths, CDN rules, and legal/content policy."
-msgstr "Usa estos fragmentos como punto de partida para editar robots.txt manualmente. Combínalos con tus rutas privadas, reglas de CDN y políticas legales o de contenido."
-
-#: inc/Admin.php:1852
-msgid "robots.txt syntax guide"
-msgstr "Guía de sintaxis de robots.txt"
-
-#: inc/Admin.php:107
-msgid "Enable Markdown content negotiation"
-msgstr "Activar la negociación de contenido Markdown"
-
-#: inc/Admin.php:1549
-msgid "Serve Markdown when a client explicitly requests it"
-msgstr "Servir Markdown cuando un cliente lo solicite explícitamente"
-
-#: inc/Admin.php:1550
-msgid "Adds support for Accept: text/markdown on public singular URLs. Keep this disabled unless page caches and CDNs respect Vary: Accept."
-msgstr "Añade compatibilidad con Accept: text/markdown en URLs públicas individuales. Mantén esta opción desactivada salvo que las cachés de página y las CDN respeten Vary: Accept."
-
-#: inc/Admin.php:1814
-msgid "ChatGPT-User: user-requested access"
-msgstr "ChatGPT-User: acceso solicitado por el usuario"
-
-#: inc/Admin.php:1815
-msgid "ChatGPT-User is used for user-initiated requests in ChatGPT. OpenAI says robots.txt rules may not apply to these requests, so do not treat it as an automatic crawler policy."
-msgstr "ChatGPT-User se utiliza para solicitudes iniciadas por el usuario en ChatGPT. OpenAI indica que las reglas de robots.txt pueden no aplicarse a estas solicitudes, así que no lo trates como una política de rastreo automático."
-
-#: inc/Admin.php:1823
-msgid "Google says llms.txt and Markdown are not specially used for AI Overviews or AI Mode. Normal Search crawling, indexing, and snippet eligibility still apply."
-msgstr "Google indica que llms.txt y Markdown no se usan de forma especial para AI Overviews ni AI Mode. El rastreo, la indexación y la aptitud para fragmentos normales de la Búsqueda siguen siendo aplicables."
-
-#: inc/Admin.php:1843
-msgid "Discovery, search indexing, crawler access, and AI training or licensing permissions are separate controls. llms.txt and Markdown exports do not grant usage rights."
-msgstr "El descubrimiento, la indexación de búsqueda, el acceso de rastreadores y los permisos de entrenamiento o licencia de IA son controles independientes. llms.txt y los exports Markdown no conceden derechos de uso."
-
-#: inc/Admin.php:1508
-msgid "llms.txt regeneration could not be completed. Please try again."
-msgstr "No se pudo regenerar llms.txt. Vuelva a intentarlo."
-
-#: inc/Admin.php:744
-msgid "Content processing"
-msgstr "Procesamiento del contenido"
-
-#: inc/Admin.php:744
-msgid "Enhanced"
-msgstr "Mejorado"
-
-#: inc/Admin.php:797
-msgid "Index structure"
-msgstr "Estructura del índice"
-
-#: inc/Admin.php:797
-msgid "Structured catalog"
-msgstr "Catálogo estructurado"
-
-#: inc/Admin.php:816
-msgid "Legacy (default)"
-msgstr "Modo anterior (predeterminado)"
-
-#: inc/Admin.php:818
-msgid "Opt in separately. Switching back preserves your new settings and manual content."
-msgstr "Active cada modo por separado. Al volver al modo anterior se conservan los ajustes nuevos y el contenido manual."
-
-#: inc/Admin.php:824
-#: inc/Catalog.php:305
-#: inc/Catalog.php:307
-#: inc/Llms.php:643
-msgid "Pinned content"
-msgstr "Contenido fijado"
-
-#: inc/Admin.php:825
-msgid "Choose up to 100 public items and arrange their order. The first 10 appear in the short map; the full list has its own index. Legacy Essential links remain separate."
-msgstr "Seleccione hasta 100 elementos públicos y ordénelos. Los primeros 10 aparecen en el mapa breve; la lista completa tiene su propio índice. Los enlaces esenciales anteriores se mantienen separados."
-
-#: inc/Admin.php:835
-#: inc/Admin.php:1151
-msgid "Move up"
-msgstr "Subir"
-
-#: inc/Admin.php:835
-#: inc/Admin.php:1152
-msgid "Move down"
-msgstr "Bajar"
-
-#: inc/Admin.php:835
-#: inc/Admin.php:1153
-msgid "Remove"
-msgstr "Quitar"
-
-#: inc/Admin.php:837
-msgid "Content type"
-msgstr "Tipo de contenido"
-
-#: inc/Admin.php:843
-msgid "Search content"
-msgstr "Buscar contenido"
-
-#: inc/Admin.php:843
-msgid "Search"
-msgstr "Buscar"
-
-#: inc/Admin.php:844
-msgid "Catalog topics"
-msgstr "Temas del catálogo"
-
-#: inc/Admin.php:857
-msgid "Topics are built in background batches. Detailed indexes update automatically, including when the root index uses manual regeneration."
-msgstr "Los temas se generan en segundo plano por lotes. Los índices detallados se actualizan automáticamente, incluso si el índice raíz se regenera manualmente."
-
-#: inc/Admin.php:861
-msgid "Compare modes before saving"
-msgstr "Comparar modos antes de guardar"
-
-#: inc/Admin.php:862
-msgid "Uses the current form values. Comparison does not save settings, refresh caches, or change public URLs."
-msgstr "Utiliza los valores actuales del formulario. La comparación no guarda ajustes, actualiza cachés ni cambia las URL públicas."
-
-#: inc/Admin.php:863
-msgid "Optional item ID for Markdown comparison"
-msgstr "ID del elemento para comparar Markdown (opcional)"
-
-#: inc/Admin.php:863
-msgid "Compare"
-msgstr "Comparar"
-
-#: inc/Admin.php:864
-msgid "Legacy output"
-msgstr "Resultado del modo anterior"
-
-#: inc/Admin.php:864
-msgid "Selected modes"
-msgstr "Modos seleccionados"
-
-#: inc/Admin.php:941
-msgid "Diagnostics and coverage"
-msgstr "Diagnóstico y cobertura"
-
-#: inc/Admin.php:942
-msgid "Checks saved settings and public HTTP responses. Coverage scans 100 published, password-free candidates per batch and can be continued later."
-msgstr "Comprueba los ajustes guardados y las respuestas HTTP públicas. Examina hasta 100 candidatos publicados sin contraseña por lote. El análisis de cobertura puede continuarse después."
-
-#: inc/Admin.php:943
-msgid "Optional item ID"
-msgstr "ID del elemento (opcional)"
-
-#: inc/Admin.php:943
-msgid "Check availability"
-msgstr "Comprobar disponibilidad"
-
-#: inc/Admin.php:943
-msgid "Start coverage scan"
-msgstr "Iniciar análisis de cobertura"
-
-#: inc/Admin.php:943
-msgid "Continue scan"
-msgstr "Continuar análisis"
-
-#: inc/Admin.php:944
-msgid "Technical details"
-msgstr "Detalles técnicos"
-
-#: inc/Admin.php:1146
-msgid "Working…"
-msgstr "En curso…"
-
-#: inc/Admin.php:1147
-msgid "Completed."
-msgstr "Completado."
-
-#: inc/Admin.php:1148
-msgid "The check failed. Your settings are unchanged. Try again."
-msgstr "La comprobación falló. Los ajustes no han cambiado. Inténtelo de nuevo."
-
-#: inc/Admin.php:1149
-msgid "Pin item"
-msgstr "Fijar elemento"
-
-#: inc/Admin.php:1150
-msgid "Up to 100 items can be pinned."
-msgstr "Se pueden fijar hasta 100 elementos."
-
-#: inc/Admin.php:1154
-msgid "The root index is large. Shorten custom notes or manual links if a compact map is needed."
-msgstr "El índice raíz es grande. Reduzca las notas personalizadas o los enlaces manuales si necesita un mapa compacto."
-
-#: inc/Admin.php:1155
-msgid "Available"
-msgstr "Disponible"
-
-#: inc/Admin.php:1156
-msgid "Failed"
-msgstr "Falló"
-
-#: inc/Admin.php:1157
-msgid "Unable to check"
-msgstr "No se pudo comprobar"
-
-#: inc/Admin.php:1158
-msgid "Exportable"
-msgstr "Exportable"
-
-#: inc/Admin.php:1159
-msgid "Not exportable"
-msgstr "No exportable"
-
-#: inc/Admin.php:1160
-msgid "Exportable, but absent from the short map."
-msgstr "Exportable, pero no aparece en el mapa breve."
-
-#. translators: 1: scanned count, 2: exportable count, 3: short map count, 4: scan status.
-#: inc/Admin.php:1162
-#, php-format
-msgid "Scanned: %1$s. Exportable: %2$s. In short map: %3$s. Status: %4$s."
-msgstr "Examinados: %1$s. Exportables: %2$s. En el mapa breve: %3$s. Estado: %4$s."
-
-#: inc/Admin.php:1163
-msgid "Description source"
-msgstr "Origen de la descripción"
-
-#: inc/Admin.php:1167
-msgid "Manual Markdown"
-msgstr "Markdown manual"
-
-#: inc/Admin.php:1168
-#: inc/Admin.php:2057
-msgid "Custom description"
-msgstr "Descripción personalizada"
-
-#: inc/Admin.php:1169
-#: inc/Admin.php:2057
-msgid "SEO description"
-msgstr "Descripción SEO"
-
-#: inc/Admin.php:1170
-#: inc/Admin.php:2057
-msgid "Explicit excerpt"
-msgstr "Extracto explícito"
-
-#: inc/Admin.php:1171
-#: inc/Admin.php:2057
-msgid "Content paragraph"
-msgstr "Párrafo del contenido"
-
-#: inc/Admin.php:1172
-#: inc/Admin.php:2057
-msgid "No description"
-msgstr "Sin descripción"
-
-#: inc/Admin.php:1173
-msgid "Legacy extraction"
-msgstr "Extracción anterior"
-
-#: inc/Admin.php:1174
-msgid "Automatic export"
-msgstr "Exportación automática"
-
-#: inc/Admin.php:1175
-msgid "Reviewed against current source"
-msgstr "Revisado con la fuente actual"
-
-#: inc/Admin.php:1176
-msgid "Source changed; review needed"
-msgstr "La fuente cambió; requiere revisión"
-
-#: inc/Admin.php:1177
-msgid "Existing override; source not confirmed"
-msgstr "Versión manual existente; fuente sin confirmar"
-
-#: inc/Admin.php:1178
-msgid "Complete"
-msgstr "Completo"
-
-#: inc/Admin.php:1179
-msgid "In progress"
-msgstr "En curso"
-
-#: inc/Admin.php:1180
-msgid "Content changed; restart needed"
-msgstr "El contenido cambió; reinicie el análisis"
-
-#: inc/Admin.php:1181
-msgid "Not started"
-msgstr "No iniciado"
-
-#: inc/Admin.php:1182
-msgid "No meaningful paragraph was found for a description."
-msgstr "No se encontró un párrafo significativo para la descripción."
-
-#: inc/Admin.php:1183
-msgid "The exported body is empty."
-msgstr "El contenido exportado está vacío."
-
-#: inc/Admin.php:1184
-msgid "A shortcode needs review; it was not expanded for analysis."
-msgstr "Un shortcode requiere revisión; no se ejecutó para el análisis."
-
-#: inc/Admin.php:1185
-msgid "An unsupported block needs review."
-msgstr "Un bloque no compatible requiere revisión."
-
-#: inc/Admin.php:1186
-msgid "An unresolved SEO template was skipped."
-msgstr "Se omitió una plantilla SEO sin resolver."
-
-#: inc/Admin.php:1187
-msgid "SEO metadata could not be read through its API."
-msgstr "No se pudieron leer los metadatos SEO mediante su API."
-
-#: inc/Admin.php:1188
-msgid "A complex table was kept as safe HTML to preserve its spans."
-msgstr "Se conservó una tabla compleja como HTML seguro para mantener las celdas combinadas."
-
-#: inc/Admin.php:1189
-msgid "A reusable block is hidden, unavailable or recursive."
-msgstr "Un bloque reutilizable está oculto, no disponible o contiene una referencia recursiva."
-
-#: inc/Admin.php:1190
-msgid "Nested blocks exceeded the conversion depth limit."
-msgstr "Los bloques anidados superaron el límite de profundidad de conversión."
-
-#: inc/Admin.php:1191
-msgid "The block conversion limit was reached."
-msgstr "Se alcanzó el límite de bloques para la conversión."
-
-#: inc/Admin.php:1192
-msgid "Preview was shortened for display."
-msgstr "La vista previa se acortó para mostrarla."
-
-#: inc/Admin.php:1428
-msgid "Select an exported type and enter at least two characters."
-msgstr "Seleccione un tipo exportado e introduzca al menos dos caracteres."
-
-#: inc/Admin.php:2053
-msgid "The source content changed after this Markdown override was saved. Review the manual version."
-msgstr "El contenido original cambió después de guardar esta versión manual de Markdown. Revise la versión manual."
-
-#: inc/Admin.php:2053
-msgid "This existing override has no source fingerprint. Review and confirm it if it still matches the source."
-msgstr "Esta versión manual existente no tiene una huella de la fuente. Revísela y confírmela si aún coincide con el contenido original."
-
-#. translators: %s: human-readable description source.
-#: inc/Admin.php:2059
-#, php-format
-msgid "Description source: %s"
-msgstr "Origen de la descripción: %s"
-
-#: inc/Admin.php:2069
-msgid "I reviewed this override against the current source."
-msgstr "He revisado esta versión manual con el contenido original actual."
-
-#. translators: %s: modification date in YYYY-MM-DD format.
-#: inc/Catalog.php:197
-#, php-format
-msgid "Updated %s."
-msgstr "Actualizado el %s."
-
-#. translators: %s: canonical URL of the source page.
-#: inc/Catalog.php:200
-#, php-format
-msgid "Canonical URL: %s"
-msgstr "URL canónica: %s"
-
-#: inc/Admin.php:1166
-#: inc/Catalog.php:297
-#: inc/Catalog.php:348
-#: inc/Llms.php:621
-msgid "Content catalog"
-msgstr "Catálogo de contenidos"
-
-#: inc/Catalog.php:330
-#: inc/Llms.php:668
-msgid "All content in this type"
-msgstr "Todo el contenido de este tipo"
-
-#: inc/Catalog.php:330
-msgid "Topic catalog is being built."
-msgstr "Se está generando el catálogo de temas."
-
-#: inc/Catalog.php:346
-msgid "Next page"
-msgstr "Página siguiente"
-
-#: inc/Catalog.php:357
-msgid "Public content selected for LLM access."
-msgstr "Contenido público seleccionado para el acceso de LLM."
-
-#: inc/Catalog.php:357
-msgid "Links"
-msgstr "Enlaces"
-
-#: inc/Diagnostics.php:124
-msgid "The generated URL is outside this site."
-msgstr "La URL generada está fuera de este sitio."
-
-#: inc/Diagnostics.php:128
-msgid "The site could not complete the HTTP check."
-msgstr "El sitio no pudo completar la comprobación HTTP."
-
-#: inc/Llms.php:621
-msgid "All selected public content, with topic indexes and pagination."
-msgstr "Todo el contenido público seleccionado, con índices temáticos y paginación."
-
-#: inc/Admin.php:799
-msgid "Item count and excerpt controls below apply to legacy mode. Structured mode lists up to five recently modified items per type with descriptions."
-msgstr "Los controles de cantidad y extractos siguientes se aplican al modo anterior. El modo estructurado muestra hasta cinco elementos modificados recientemente por tipo, con descripciones."
-
-#: inc/Plugin.php:320
+#: inc/Plugin.php:337
 msgid "Gone"
 msgstr "Ya no disponible"
 
-#: inc/Admin.php:303
-#: inc/Admin.php:328
-msgid "Select at least one post type to export."
-msgstr "Selecciona al menos un tipo de contenido para exportar."
+#: inc/Settings.php:30
+msgid "The form was incomplete. Nothing was saved. Reload the settings. If this continues, check the server input limits."
+msgstr "El formulario llegó incompleto. No se ha guardado nada. Vuelva a cargar los ajustes. Si el problema persiste, revise los límites de entrada del servidor."
 
-#: inc/Admin.php:1062
-msgid "Unavailable item"
-msgstr "Elemento no disponible"
+#: inc/Settings.php:50
+msgid "Settings changed in another window. Review the saved values before applying your changes again."
+msgstr "Los ajustes se han modificado en otra ventana. Revise los valores guardados antes de volver a aplicar los cambios."
 
-#: inc/Admin.php:209
-msgid "Show language labels"
-msgstr "Mostrar etiquetas de idioma"
+#. translators: %s: List of post IDs.
+#: inc/Settings.php:114
+#, php-format
+msgid "These items can no longer be excluded (%s). Check their status and try again."
+msgstr "Estos elementos ya no se pueden excluir (%s). Revise su estado e inténtelo de nuevo."
 
-#: inc/Admin.php:407
-#: inc/Admin.php:972
-msgid "Integrations"
-msgstr "Integraciones"
+#: inc/Settings.php:125
+msgid "A selected catalog topic is no longer available. Review the topics and try again."
+msgstr "Uno de los temas del catálogo ya no está disponible. Revise la selección e inténtelo de nuevo."
 
-#: inc/Admin.php:1698
-msgid "Show language labels in llms.txt and catalogs"
-msgstr "Mostrar etiquetas de idioma en llms.txt y en los catálogos"
+#: inc/Settings.php:209
+msgid "Enter a whole number from 1 to 200."
+msgstr "Introduzca un número entero entre 1 y 200."
 
-#: inc/Admin.php:1699
-msgid "Use the site language unless a language provider supplies a tag for each item."
-msgstr "Se usa el idioma del sitio, salvo que una extensión indique el idioma de cada elemento."
+#: inc/Settings.php:214
+msgid "Choose up to 100 different items to pin."
+msgstr "Elija hasta 100 elementos distintos para fijarlos."
+
+#: inc/Settings.php:220
+#: inc/Settings.php:272
+msgid "Check the value of this setting and try again."
+msgstr "Revise el valor de este ajuste e inténtelo de nuevo."
+
+#: inc/Settings.php:239
+msgid "Review exclusions before enabling this content type."
+msgstr "Revise las exclusiones antes de activar este tipo de contenido."
+
+#: inc/Settings.php:246
+msgid "Review the selected exclusions and try again."
+msgstr "Revise las exclusiones seleccionadas e inténtelo de nuevo."
+
+#. translators: %d: Maximum exclusions for this content type.
+#: inc/Settings.php:251
+#, php-format
+msgid "You can exclude up to %d items of this type. Remove extra items before trying again."
+msgstr "Puede excluir hasta %d elementos de este tipo. Acorte la lista e inténtelo de nuevo."
+
+#: inc/Settings.php:268
+msgid "This integration or one of its settings is no longer available. Reload the settings to check the active integrations."
+msgstr "Esta integración o uno de sus ajustes ya no está disponible. Vuelva a cargar los ajustes para comprobar las integraciones activas."
+
+#: inc/Settings.php:280
+msgid "Enter a sitemap URL on this site or a path such as /sitemap.xml."
+msgstr "Introduzca una URL del mapa del sitio en este sitio o una ruta como /sitemap.xml."
+
+#. translators: %d: Line number in the Essential links field.
+#: inc/Settings.php:293
+#, php-format
+msgid "Check line %d. Use Title | URL | Notes with an HTTP(S) URL or a site-relative path. Notes are optional."
+msgstr "Revise la línea %d. Use el formato «Título | URL | Notas» con una URL HTTP(S) o una ruta relativa a la raíz del sitio. Las notas son opcionales."
+
+#. translators: 1: Character limit. 2: Excess characters.
+#: inc/Settings.php:300
+#, php-format
+msgid "The limit is %1$d characters. Shorten the text by %2$d before trying again."
+msgstr "El límite es de %1$d caracteres. Acorte el texto en %2$d caracteres e inténtelo de nuevo."
+
+#. translators: 1: Current PHP version, 2: Required PHP version
+#: llm-friendly.php:69
+#, php-format
+msgid "PHP version %1$s detected. Required: %2$s+"
+msgstr "Se detectó la versión de PHP %1$s. Requerida: %2$s+"
+
+#. translators: 1: Current WP version, 2: Required WP version
+#: llm-friendly.php:78
+#, php-format
+msgid "WordPress version %1$s detected. Required: %2$s+"
+msgstr "Se detectó la versión de WordPress %1$s. Requerida: %2$s+"
+
+#: llm-friendly.php:92
+msgid "LLM Friendly is disabled due to unmet requirements:"
+msgstr "LLM Friendly está desactivado porque no se cumplen los requisitos:"
+
+#: llm-friendly.php:113
+msgid "LLM Friendly cannot be activated because the environment does not meet the minimum requirements."
+msgstr "LLM Friendly no se puede activar porque el entorno no cumple los requisitos mínimos."
+
+#: llm-friendly.php:181
+msgid "Settings"
+msgstr "Ajustes"

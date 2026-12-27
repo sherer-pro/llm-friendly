@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Bounded public catalog queries. Cached IDs are never an authorization decision. */
 final class Catalog {
-	public const FORMAT = 'catalog-2';
+	public const FORMAT = 'catalog-3';
 	public const BATCH_SIZE = 100;
 	public const JOB_KEY = 'llmf_catalog_job';
 	public const TOPICS_KEY = 'llmf_catalog_topics';
@@ -43,15 +43,17 @@ final class Catalog {
 	}
 
 	/** Only a worker or a topic index should load the potentially large projection. */
-	public function topics( array $job ): ?array {
-		if ( ( $job['generation'] ?? null ) !== $this->generation() || empty( $job['topicsHash'] ) ) {
+	public function topics( array $job, bool $retained = false ): ?array {
+		$hash = $retained ? 'retainedHash' : 'topicsHash';
+		$key = $retained ? 'retainedTopics' : 'topics';
+		if ( ( $job['generation'] ?? null ) !== $this->generation() || empty( $job[ $hash ] ) ) {
 			return null;
 		}
 		$projection = get_option( self::TOPICS_KEY, array() );
-		if ( ( $projection['generation'] ?? null ) !== $job['generation'] || ! is_array( $projection['topics'] ?? null ) ) {
+		if ( ( $projection['generation'] ?? null ) !== $job['generation'] || ! is_array( $projection[ $key ] ?? null ) ) {
 			return null;
 		}
-		return $job['topicsHash'] === hash( 'sha256', serialize( $projection['topics'] ) ) ? $projection['topics'] : null;
+		return $job[ $hash ] === hash( 'sha256', serialize( $projection[ $key ] ) ) ? $projection[ $key ] : null;
 	}
 
 	public function invalidate( $id = 0, $post = null ): void {
@@ -199,7 +201,7 @@ final class Catalog {
 			/* translators: %s: canonical URL of the source page. */
 			$notes .= ' ' . sprintf( __( 'Canonical URL: %s', 'llm-friendly' ), $canonical );
 		}
-		return self::link( $this->options->index_title( $post, get_the_title( $post ), $opt ), $url, $notes );
+		return self::link( $this->options->index_title( $post, Markdown::item_title( $post ), $opt ), $url, $notes );
 	}
 
 	public static function link( string $title, string $url, string $notes = '' ): string {
@@ -258,7 +260,7 @@ final class Catalog {
 
 	/** ID pages only; content, visibility and filter decisions are rechecked on every read. */
 	public function document( array $request, bool $cache = true ): string {
-		return Content::anonymous( function () use ( $request, $cache ) {
+		return Markdown::public_document( function () use ( $request, $cache ) {
 			$catalog = new self( $this->options->snapshot(), false );
 			return $catalog->build_document( $request, $cache );
 		} );
@@ -296,6 +298,7 @@ final class Catalog {
 		extract( $request, EXTR_SKIP );
 		$title = __( 'Content catalog', 'llm-friendly' );
 		$lines = array();
+		$empty = '';
 		$next = 0;
 		if ( $type === '' ) {
 			foreach ( $this->options->selected_post_types( $this->options->get() ) as $pt ) {
@@ -308,10 +311,14 @@ final class Catalog {
 			foreach ( $this->pinned() as $post ) {
 				$lines[] = $this->line( $post );
 			}
+			if ( ! array_filter( $lines ) ) {
+				$empty = __( 'No public items are pinned.', 'llm-friendly' );
+			}
 		} elseif ( $taxonomy !== '' && $term === 0 ) {
 			$title = get_taxonomy( $taxonomy )->labels->name;
 			$job = get_option( self::JOB_KEY, array() );
-			$topics = ! empty( $job['complete'] ) ? $this->topics( $job ) : null;
+			// Only an explicitly repeated scan may retain an independently verified full index.
+			$topics = $this->topics( is_array( $job ) ? $job : array(), empty( $job['complete'] ) );
 			// A lost projection cannot be detected from the small init status alone.
 			if ( $cache && $topics === null && ! empty( $job['complete'] ) && ! wp_next_scheduled( 'llmf_catalog_scan' ) ) {
 				wp_schedule_single_event( time() + 10, 'llmf_catalog_scan' );
@@ -327,6 +334,9 @@ final class Catalog {
 				}
 			}
 			$next = count( $ids ) > self::BATCH_SIZE ? (int) end( $chunk ) : 0;
+			if ( $topics !== null && ! $lines ) {
+				$empty = __( 'No public topics on this page.', 'llm-friendly' );
+			}
 			$lines[] = self::link( __( 'All content in this type', 'llm-friendly' ), $this->url( $type ), $topics === null ? __( 'Topic catalog is being built.', 'llm-friendly' ) : '' );
 		} else {
 			$obj = get_post_type_object( $type );
@@ -336,6 +346,11 @@ final class Catalog {
 				$lines[] = $this->line( $post );
 			}
 			$next = $page['next'];
+			if ( ! array_filter( $lines ) ) {
+				$empty = $next > 0
+					? __( 'No public items on this page. Continue to the next page.', 'llm-friendly' )
+					: __( 'No public items on this page.', 'llm-friendly' );
+			}
 			if ( $term === 0 ) {
 				foreach ( $this->taxonomies( $type ) as $tax ) {
 					$lines[] = self::link( get_taxonomy( $tax )->labels->name, $this->url( $type, $tax ) );
@@ -345,7 +360,9 @@ final class Catalog {
 		if ( $next > 0 ) {
 			$lines[] = self::link( __( 'Next page', 'llm-friendly' ), $this->url( $type, $taxonomy, $term, $next, $parent ) );
 		}
-		$lines[] = self::link( __( 'Content catalog', 'llm-friendly' ), $this->url() );
+		if ( $type !== '' ) {
+			$lines[] = self::link( __( 'Content catalog', 'llm-friendly' ), $this->url() );
+		}
 		$seen = array();
 		$lines = array_values( array_filter( $lines, function ( $line ) use ( &$seen ) {
 			if ( ! preg_match( '/\]\(([^)]+)\)/', $line, $match ) || isset( $seen[ $match[1] ] ) ) {
@@ -354,7 +371,8 @@ final class Catalog {
 			$seen[ $match[1] ] = true;
 			return true;
 		} ) );
-		return '# ' . Markdown::plain_text_line( $title ) . "\n\n> " . __( 'Public content selected for LLM access.', 'llm-friendly' ) . "\n\n## " . __( 'Links', 'llm-friendly' ) . "\n\n" . implode( "\n", $lines ) . "\n";
+		$summary = $empty !== '' ? $empty : __( 'Public content selected for LLM access.', 'llm-friendly' );
+		return '# ' . Markdown::plain_text_line( $title ) . "\n\n> " . Markdown::plain_text_line( $summary ) . "\n\n## " . __( 'Links', 'llm-friendly' ) . "\n\n" . implode( "\n", $lines ) . "\n";
 	}
 
 	private function settings(): array {
@@ -364,7 +382,7 @@ final class Catalog {
 
 	public function output( array $vars ): void {
 		$options = $this->options->snapshot();
-		$body = Content::anonymous( function () use ( $options, $vars ) {
+		$body = Markdown::public_document( function () use ( $options, $vars ) {
 			$catalog = new self( $options, false );
 			$request = $catalog->request( $vars );
 			return $request === null ? null : $catalog->build_document( $request, true );
@@ -372,6 +390,16 @@ final class Catalog {
 		if ( $body === null ) {
 			status_header( 404 );
 			nocache_headers();
+			header( 'Content-Type: text/markdown; charset=UTF-8' );
+			header( 'X-Content-Type-Options: nosniff' );
+			header( 'X-Robots-Tag: noindex' );
+			if ( Response::request_method() !== 'HEAD' ) {
+				echo esc_html__( 'Not Found', 'llm-friendly' ) . "\n\n";
+				$settings = $options->get();
+				echo ! empty( $settings['enabled_llms_txt'] ) && $settings['llms_index_mode'] === 'structured'
+					? self::link( __( 'Content catalog', 'llm-friendly' ), $this->url() ) . "\n"
+					: self::link( __( 'Home', 'llm-friendly' ), home_url( '/' ) ) . "\n";
+			}
 			exit;
 		}
 		$headers = array( 'Content-Type: text/markdown; charset=UTF-8', 'X-Content-Type-Options: nosniff' );

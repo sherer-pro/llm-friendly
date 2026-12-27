@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Exporter {
 	/** Invalidate cached representations when conversion rules change. */
-	private const FORMAT = 'markdown-4';
+	private const FORMAT = 'markdown-5';
 	/**
 	 * Post meta key used to override Markdown body.
 	 */
@@ -138,13 +138,20 @@ final class Exporter {
 	private function source_trees( WP_Post $post, string $override ): array {
 		$parsed = array();
 		$source = Content::analyze_source( $post->post_content, $parsed );
-		$override = trim( $override );
-		if ( $override === '' ) {
+		$override = Markdown::normalize_newlines( $override );
+		if ( trim( $override ) === '' ) {
 			$body = $source;
-		} elseif ( strpos( $override, '<!-- wp:' ) !== false ) {
-			$body = Content::analyze_source( $override, $parsed );
 		} else {
-			// Plain Markdown is authoritative. Never parse examples inside it as source HTML.
+			if ( strpos( $override, '<!-- wp:' ) !== false ) {
+				$examples = array();
+				$markup = Markdown::mask_markdown_literals( $override, $examples );
+				if ( strpos( $markup, '<!-- wp:' ) !== false ) {
+					$body = Content::analyze_source( $markup, $parsed );
+					$body['examples'] = $examples;
+					return array( 'source' => $source, 'body' => $body );
+				}
+			}
+			// Plain Markdown is authoritative, including hard breaks and fenced examples.
 			$body = array(
 				'markdown'     => $override,
 				'blocks'       => array(),
@@ -209,7 +216,7 @@ final class Exporter {
 		$block_to_render = $has_supports ? \WP_Block_Supports::$block_to_render : null;
 		$GLOBALS['post'] = $post;
 		try {
-			return Content::anonymous( $render );
+			return Markdown::public_document( $render );
 		} finally {
 			foreach ( $loop_globals as $key ) {
 				if ( array_key_exists( $key, $saved ) ) {
@@ -318,7 +325,7 @@ final class Exporter {
 	 */
 	private function markdown_metadata_for_post( WP_Post $post, ?array $source = null ): array {
 		$settings = $this->options->get();
-		$title = Markdown::plain_text_line( get_the_title( $post ) );
+		$title = Markdown::item_title( $post );
 		$url   = $this->options->canonical_url( $post, $settings );
 
 		$meta = array(
@@ -378,7 +385,7 @@ final class Exporter {
 		$this->canonical = (string) get_permalink( $post );
 		$trees = $trees ?? $this->source_trees( $post, $override_md );
 		$this->warnings = $trees['body']['warnings'];
-		$title = Markdown::plain_text_line( get_the_title( $post ) );
+		$title = Markdown::item_title( $post );
 		if ( empty( $meta ) ) {
 			$meta = $this->markdown_metadata_for_post( $post, $trees['source'] );
 		}
@@ -401,9 +408,14 @@ final class Exporter {
 		$out[] = '';
 		$out[] = '# ' . $title;
 		$out[] = '';
+		if ( isset( $trees['body']['markdown'] ) ) {
+			// The automatic converter's block normalizer would remove Markdown hard breaks.
+			return implode( "\n", $out ) . "\n" . rtrim( $body, "\n" ) . "\n";
+		}
 		$out[] = $body;
 
-		return rtrim( Markdown::normalize_blocks( implode( "\n", $out ), $this->enhanced ) ) . "\n";
+		$document = rtrim( Markdown::normalize_blocks( implode( "\n", $out ), $this->enhanced ) ) . "\n";
+		return ! empty( $trees['body']['examples'] ) ? strtr( $document, $trees['body']['examples'] ) : $document;
 	}
 
 	private function resolved_html_references( string $html ): string {

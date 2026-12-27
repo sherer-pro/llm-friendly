@@ -66,6 +66,7 @@ if ( ! class_exists( 'WP_Query' ) ) {
 			foreach ( $GLOBALS['llmf_test_posts'] as $post ) {
 				if ( $post instanceof WP_Post && in_array( $post->post_type, $post_types, true ) && $post->post_status === 'publish' ) {
 					if ( isset( $args['post__in'] ) && ! in_array( $post->ID, $args['post__in'], true ) ) { continue; }
+					if ( in_array( $post->ID, $args['post__not_in'] ?? array(), true ) ) { continue; }
 					if ( isset( $args['has_password'] ) && $args['has_password'] === false && $post->post_password !== '' ) { continue; }
 					if ( $post->ID <= ( $args['llmf_catalog_after'] ?? -1 ) ) { continue; }
 					if ( isset( $args['post_parent'] ) && $post->post_parent !== $args['post_parent'] ) { continue; }
@@ -164,6 +165,7 @@ function register_post_meta( $type, $key, $args ) { $GLOBALS['llmf_test_register
 function add_rewrite_rule( $regex, $query, $after = 'bottom' ) {}
 function wp_json_encode( $value, $flags = 0, $depth = 512 ) { return json_encode( $value, $flags ); }
 function admin_url( $path = '' ) { return 'https://example.test/wp-admin/' . ltrim( (string) $path, '/' ); }
+function get_posts( $args ) { return ( new WP_Query( $args ) )->posts; }
 function wp_create_nonce( $action = -1 ) { return 'test-nonce'; }
 function wp_verify_nonce( $nonce, $action = -1 ) { return $nonce === 'test-nonce'; }
 function check_ajax_referer( $action = -1, $query_arg = false, $stop = true ) {
@@ -398,6 +400,7 @@ require_once __DIR__ . '/../inc/Exporter.php';
 require_once __DIR__ . '/../inc/Llms.php';
 require_once __DIR__ . '/../inc/Rewrites.php';
 require_once __DIR__ . '/../inc/Diagnostics.php';
+require_once __DIR__ . '/../inc/Settings.php';
 require_once __DIR__ . '/../inc/Admin.php';
 require_once __DIR__ . '/../inc/UnavailableMarkdown.php';
 require_once __DIR__ . '/../inc/Plugin.php';
@@ -550,7 +553,8 @@ $admin->render_page();
 $admin_html = (string) ob_get_clean();
 assert_contains_text( 'class="wrap llmf-settings-page"', $admin_html, 'Settings page uses the scoped layout wrapper.' );
 assert_contains_text( 'class="llmf-settings-shell"', $admin_html, 'Settings page renders the modern app shell.' );
-assert_contains_text( 'class="llmf-settings-nav"', $admin_html, 'Settings page renders sticky section navigation.' );
+assert_contains_text( 'class="llmf-settings-nav"', $admin_html, 'Settings page renders section navigation.' );
+assert_contains_text( 'class="llmf-select-section"', $admin_html, 'Narrow layouts offer direct navigation.' );
 assert_contains_text( 'id="llmf-overview"', $admin_html, 'Settings page renders the overview panel.' );
 assert_contains_text( 'id="llmf-markdown"', $admin_html, 'Settings page renders the Markdown exports panel.' );
 assert_contains_text( 'id="llmf-scope"', $admin_html, 'Settings page renders the content scope panel.' );
@@ -576,17 +580,20 @@ assert_contains_text( 'class="llmf-segmented"', $admin_html, 'Regeneration mode 
 assert_contains_text( 'class="llmf-post-type-grid"', $admin_html, 'Post types are rendered as selectable cards.' );
 assert_contains_text( 'value="page"', $admin_html, 'Built-in pages are available in the content scope picker.' );
 assert_contains_text( 'id="llmf-search-post-results"', $admin_html, 'Exclusion search has a controlled results region.' );
-assert_contains_text( 'aria-autocomplete="list"', $admin_html, 'Exclusion search advertises list autocomplete.' );
-assert_contains_text( 'aria-expanded="false"', $admin_html, 'Exclusion search starts collapsed for assistive tech.' );
+assert_contains_text( 'role="searchbox" aria-controls="llmf-search-post-results"', $admin_html, 'Exclusion search controls a group of real buttons.' );
+assert_not_contains_text( 'aria-autocomplete="list"', $admin_html, 'Search does not promise a listbox while offering buttons.' );
 assert_contains_text( 'role="status" aria-live="polite"', $admin_html, 'Exclusion search status is announced to screen readers.' );
-assert_contains_text( 'data-llmf-exclusions-dirty hidden', $admin_html, 'Exclusion changes get a pending-save note.' );
+assert_contains_text( 'data-llmf-state role="status"', $admin_html, 'Exclusions share a live status with automatic saves.' );
 assert_contains_text( 'class="button button-secondary llmf-excluded-posts__clear"', $admin_html, 'Exclusion cards include clear-this-type controls.' );
 assert_contains_text( 'id="llmf-preview"', $admin_html, 'Generated llms.txt preview is rendered.' );
 assert_contains_text( 'data-llmf-preview-load', $admin_html, 'Preview has a load/refresh control.' );
 assert_contains_text( 'data-llmf-preview-copy disabled="disabled"', $admin_html, 'Preview copy button starts disabled.' );
 assert_contains_text( 'data-llmf-preview-dirty hidden', $admin_html, 'Preview warns when form changes are unsaved.' );
-assert_contains_text( 'data-llmf-save-bar hidden', $admin_html, 'Sticky save bar is present and initially hidden.' );
-assert_contains_text( 'id="llmf-save-settings-sticky"', $admin_html, 'Sticky save button has a unique id.' );
+assert_contains_text( 'data-llmf-save-bar hidden', $admin_html, 'Save status is activated by JS.' );
+assert_contains_text( 'data-llmf-undo hidden', $admin_html, 'Page-scoped undo starts unavailable.' );
+assert_occurrences( 'name="llmf_save_settings"', $admin_html, 1, 'One fallback submit remains outside the automatic workflow.' );
+assert_occurrences( 'name="llmf_options[_llmf_revision]"', $admin_html, 1, 'The form sends the exact version it displayed.' );
+assert_true( strpos( $admin_html, 'name="llmf_options[_llmf_end]"' ) > strpos( $admin_html, 'name="llmf_options[site_author_override]"' ), 'Completeness marker follows the last metadata fields.' );
 assert_contains_text( 'name="llmf_regenerate_nonce"', $admin_html, 'Maintenance form uses a unique nonce field name.' );
 assert_contains_text( 'id="llmf-regenerate-submit"', $admin_html, 'Maintenance submit button has a unique id.' );
 assert_not_contains_text( 'id="submit"', $admin_html, 'Settings page does not emit duplicate submit ids.' );
@@ -1087,6 +1094,7 @@ require __DIR__ . '/mechanics.php';
 require __DIR__ . '/unavailable-markdown.php';
 $markdown_conversion_cases = require __DIR__ . '/markdown-conversion.php';
 require __DIR__ . '/export-quality.php';
+require __DIR__ . '/editor-quality.php';
 require __DIR__ . '/settings-quality.php';
 require __DIR__ . '/catalog-quality.php';
 require __DIR__ . '/publication-quality.php';

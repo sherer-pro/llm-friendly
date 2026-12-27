@@ -1,0 +1,128 @@
+.llmf-editor {
+	--llmf-editor-muted: #50575e;
+	--llmf-editor-error: #b32d2e;
+	display: grid;
+	gap: 12px;
+	min-width: 0;
+	color: #1d2327;
+	font-size: 14px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.llmf-editor [hidden],
+.llmf-editor p:empty:not([role]) {
+	display: none;
+}
+
+.llmf-editor p[role]:empty {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.llmf-editor p,
+.llmf-editor p.description {
+	margin: 0;
+	color: var(--llmf-editor-muted);
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.llmf-editor__summary,
+.llmf-editor__label {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px 12px;
+}
+
+.llmf-editor__summary strong {
+	border-inline-start: 3px solid var(--wp-admin-theme-color, #2271b1);
+	padding-inline-start: 8px;
+}
+
+.llmf-editor__summary [data-state="unconfirmed"],
+.llmf-editor__summary [data-state="outdated"] {
+	border-color: #996800;
+}
+
+.llmf-editor__summary .button {
+	height: auto;
+	padding-block: 8px;
+	line-height: 1.5;
+	text-align: center;
+	white-space: normal;
+}
+
+.llmf-editor__label > span {
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+	color: var(--llmf-editor-muted);
+}
+
+.llmf-editor__field {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+	border-top: 1px solid #dcdcde;
+	padding-block-start: 12px;
+}
+
+.llmf-editor .widefat {
+	min-width: 0;
+	max-width: 100%;
+	margin: 0;
+	padding: 6px 8px;
+	line-height: 1.5;
+}
+
+.llmf-editor textarea {
+	resize: vertical;
+	min-height: 7em;
+	tab-size: 4;
+}
+
+.llmf-editor__review {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 32px;
+}
+
+.llmf-editor__review input[type="checkbox"] {
+	flex-shrink: 0;
+	margin: 0;
+}
+
+.llmf-editor p.llmf-editor__error {
+	font-weight: 600;
+	color: var(--llmf-editor-error);
+}
+
+.llmf-editor [aria-invalid="true"] {
+	border-color: var(--llmf-editor-error);
+}
+
+.llmf-editor :focus-visible {
+	outline: 2px solid var(--wp-admin-theme-color, #2271b1);
+	outline-offset: 2px;
+}
+
+@media (max-width: 782px) {
+	.llmf-editor__summary .button {
+		min-height: 44px;
+		padding-inline: 10px;
+	}
+
+	.llmf-editor .widefat {
+		font-size: 16px;
+	}
+
+	.llmf-editor__review {
+		min-height: 44px;
+	}
+}

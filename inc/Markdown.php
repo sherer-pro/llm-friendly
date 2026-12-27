@@ -10,6 +10,70 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Shared Markdown formatting and sanitization helpers.
  */
 final class Markdown {
+	/** Switch before dropping the admin user. WordPress uses that user to determine the current locale. */
+	public static function public_document( callable $render ) {
+		$switched = function_exists( 'switch_to_locale' ) && switch_to_locale( get_locale() );
+		try {
+			return Content::anonymous( $render );
+		} finally {
+			if ( $switched ) {
+				restore_previous_locale();
+			}
+		}
+	}
+
+	/** Use a non-empty label on public links and in the editor, even for a title made of tags. */
+	public static function item_title( \WP_Post $post ): string {
+		$title = self::plain_text_line( get_the_title( $post ) );
+		/* translators: %d: Post ID. */
+		return $title !== '' ? $title : sprintf( __( 'Item #%d', 'llm-friendly' ), $post->ID );
+	}
+
+	/** Return just the preview data, without a UI message or an incomplete UTF-8 character. */
+	public static function preview_slice( string $text, int $bytes ): string {
+		if ( function_exists( 'mb_strcut' ) ) {
+			return mb_strcut( $text, 0, $bytes, 'UTF-8' );
+		}
+		while ( $bytes > 0 && isset( $text[ $bytes ] ) && ( ord( $text[ $bytes ] ) & 0xc0 ) === 0x80 ) {
+			$bytes --;
+		}
+		return substr( $text, 0, $bytes );
+	}
+
+	/**
+	 * Keep literal examples away from the block parser, including reusable block references.
+	 * Leave real blocks outside fences in one tree so they share traversal limits.
+	 */
+	public static function mask_markdown_literals( string $text, array &$examples ): string {
+		$parts = array();
+		$open = '';
+		$token = '';
+		$prefix = 'LLMFCODE' . substr( hash( 'sha256', $text ), 0, 16 );
+		foreach ( explode( "\n", $text ) as $line ) {
+			if ( $open !== '' ) {
+				$examples[ $token ] .= "\n" . $line;
+				$end = trim( $line, ' ' . "\t" );
+				if ( strlen( $end ) >= strlen( $open ) && strspn( $end, $open[0] ) === strlen( $end ) && strspn( $line, ' ' ) <= 3 ) {
+					$open = '';
+				}
+			} elseif ( preg_match( '/^ {0,3}(`{3,}(?!`)[^`]*|~{3,}.*)$/D', $line, $match ) ) {
+				$open = substr( $match[1], 0, strspn( $match[1], $match[1][0] ) );
+				$token = $prefix . 'X' . count( $examples ) . 'Z';
+				$examples[ $token ] = $line;
+				$parts[] = $token;
+			} else {
+				$parts[] = $line;
+			}
+		}
+		$markup = implode( "\n", $parts );
+		// Protect line endings in free-form Markdown between real blocks, before the HTML converter runs.
+		return preg_replace_callback( '/(?<=\S)(?<!-->) {2,}(?=\n)/', static function ( $match ) use ( $prefix, &$examples ) {
+			$token = $prefix . 'X' . count( $examples ) . 'Z';
+			$examples[ $token ] = $match[0];
+			return $token;
+		}, $markup );
+	}
+
 	/**
 	 * Normalize line breaks to Unix format.
 	 *

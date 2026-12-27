@@ -115,7 +115,7 @@ final class Plugin {
 	 *
 	 * @return void
 	 */
-	public function maybe_flush_rewrites(): void {
+	public function maybe_flush_rewrites( $previous = null ): void {
 		if ( ! is_admin() ) {
 			return;
 		}
@@ -127,15 +127,31 @@ final class Plugin {
 		}
 
 		$flag = get_transient( 'llmf_flush_rewrite_rules' );
-		if ( ! $flag ) {
+		if ( ! $flag || ! did_action( 'wp_loaded' ) ) {
 			return;
 		}
 
-		delete_transient( 'llmf_flush_rewrite_rules' );
-
-		// Ensure rules are registered before flushing.
+		global $wp_rewrite;
+		$settings = $this->options->get();
+		if ( is_array( $previous ) && isset( $wp_rewrite->extra_rules_top ) ) {
+			// init registered the old routes earlier in this same AJAX request.
+			// Do not flush those aliases back into the public rule set.
+			$prefix = '^' . preg_quote( $this->options->sanitize_base_path( $previous['base_path'] ), '~' ) . '/';
+			foreach ( $wp_rewrite->extra_rules_top as $pattern => $target ) {
+				if ( ( $pattern === '^llms\.txt$' || strpos( $pattern, $prefix ) === 0 )
+					&& is_string( $target ) && preg_match( '/^index\.php\?llmf_(?:md|catalog|llms)=1(?:&|$)/D', $target ) ) {
+					unset( $wp_rewrite->extra_rules_top[ $pattern ] );
+				}
+			}
+		}
 		$this->rewrites->add_rules();
 		flush_rewrite_rules( false );
+		delete_transient( 'llmf_flush_rewrite_rules' );
+		Options::refresh_worker_cache( array( Options::OPTION_KEY, 'rewrite_rules' ) );
+		if ( Options::routes_changed( $settings, $this->options->get() ) || $wp_rewrite->rules !== get_option( 'rewrite_rules' ) ) {
+			// Never report a failed write or a superseded flush as complete.
+			set_transient( 'llmf_flush_rewrite_rules', 1, 10 * MINUTE_IN_SECONDS );
+		}
 	}
 
 	/**
@@ -171,8 +187,9 @@ final class Plugin {
 					'auth_callback'     => $auth_callback,
 					'show_in_rest'      => array(
 						'schema' => array(
-							'type'    => 'string',
-							'context' => array( 'edit' ),
+							'type'      => 'string',
+							'maxLength' => $this->options->markdown_override_max_length(),
+							'context'   => array( 'edit' ),
 						),
 					),
 				)

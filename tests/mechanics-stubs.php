@@ -53,8 +53,21 @@ function delete_option( $key ) {
 	unset( $GLOBALS['llmf_test_options'][ $key ] );
 	return true;
 }
-function update_post_meta( $id, $key, $value ) { $GLOBALS['llmf_test_meta'][ $id ][ $key ] = $value; return true; }
-function delete_post_meta( $id, $key ) { unset( $GLOBALS['llmf_test_meta'][ $id ][ $key ] ); return true; }
+function wp_slash( $value ) {
+	if ( is_array( $value ) ) { return array_map( 'wp_slash', $value ); }
+	return is_string( $value ) ? addslashes( $value ) : $value;
+}
+function metadata_exists( $type, $id, $key ) { return $type === 'post' && isset( $GLOBALS['llmf_test_meta'][ $id ][ $key ] ); }
+function update_post_meta( $id, $key, $value ) {
+	if ( ! empty( $GLOBALS['llmf_test_failed_meta']['write'][ $key ] ) ) { return false; }
+	$GLOBALS['llmf_test_meta'][ $id ][ $key ] = wp_unslash( $value );
+	return true;
+}
+function delete_post_meta( $id, $key ) {
+	if ( ! empty( $GLOBALS['llmf_test_failed_meta']['delete'][ $key ] ) ) { return false; }
+	unset( $GLOBALS['llmf_test_meta'][ $id ][ $key ] );
+	return true;
+}
 function wp_safe_remote_get( $url, $args ) {
 	$GLOBALS['llmf_test_http'][] = array( 'url' => $url, 'args' => $args );
 	if ( isset( $GLOBALS['llmf_test_http_callback'] ) ) { return $GLOBALS['llmf_test_http_callback']( $url, $args ); }

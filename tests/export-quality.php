@@ -2,6 +2,7 @@
 /** Isolated export, static analysis and reusable-source regressions. */
 use LLMFriendly\Content;
 use LLMFriendly\Exporter;
+use LLMFriendly\Markdown;
 use LLMFriendly\Options;
 use LLMFriendly\Response;
 
@@ -60,6 +61,7 @@ use LLMFriendly\Response;
 			return $html;
 		};
 		$GLOBALS['llmf_test_render_block'] = $render;
+		assert_true( Markdown::preview_slice( 'ÅЯ👩', 7 ) === 'ÅЯ' && Markdown::preview_slice( 'ÅЯ👩', 8 ) === 'ÅЯ👩', 'A preview ends on a UTF-8 boundary without adding a UI message.' );
 		add_filter( 'post_link', static function () { return 'https://example.test/?p=9300'; } );
 		foreach ( array( 'legacy', 'enhanced' ) as $profile ) {
 			$exporter = new Exporter( ( new Options() )->candidate( array( 'content_profile' => $profile ) ) );
@@ -68,6 +70,35 @@ use LLMFriendly\Response;
 			};
 			$post->post_content = 'Original summary';
 			$ref->post_content = 'Public before';
+			$example = "One  \nTwo\n\n~~~~html\n" . $override . "\n~~~\n  spaces   \n~~~~\n\n" . '```' . "txt\n" . $override . "\n" . '```';
+			$GLOBALS['llmf_test_meta'][9300][ Exporter::META_MD_OVERRIDE ] = $example;
+			$literal = $exporter->inspect( $post );
+			assert_contains_text( "# Sample\n\n" . $example . "\n", $literal['markdown'], $profile . ': keep hard breaks, nested fences and literal Gutenberg examples.' );
+			assert_true( $literal['dependencies'] === array() && ! isset( $parses[ $example ] ), $profile . ': a fenced reusable reference is never parsed.' );
+			$post->post_title = '';
+			$untitled = $publish();
+			assert_contains_text( '"title": "Item #9300"', $untitled, $profile . ': use the fallback title in the JSON header.' );
+			assert_contains_text( '# Item #9300', $untitled, $profile . ': the heading uses the same fallback as the index.' );
+			$post->post_title = 'Sample';
+			$parse = $GLOBALS['llmf_test_parse_blocks_callback'];
+			$GLOBALS['llmf_test_parse_blocks_callback'] = static function ( $text ) use ( $parse, $override, $reference ) {
+				if ( strpos( $text, 'One' ) !== 0 ) {
+					return $parse( $text );
+				}
+				assert_occurrences( $override, $text, 1, 'Only the real block reaches the parser.' );
+				$raw = explode( $override, $text )[0];
+				return array( array( 'blockName' => null, 'innerHTML' => $raw, 'innerContent' => array( $raw ) ), $reference );
+			};
+			$GLOBALS['llmf_test_meta'][9300][ Exporter::META_MD_OVERRIDE ] = $example . "\n\n" . $override;
+			$mixed = $exporter->inspect( $post );
+			assert_contains_text( $example . "\n\nPublic before", $mixed['markdown'], $profile . ': convert real blocks alongside manual examples without changing hard breaks.' );
+			assert_true( $mixed['dependencies'] === array( 9301 ), $profile . ': the real reusable block remains a tracked dependency.' );
+			$ref->post_status = 'private';
+			$hidden = $publish();
+			assert_contains_text( $example, $hidden, $profile . ': keep the example even if the real block becomes private.' );
+			assert_not_contains_text( 'Public before', $hidden, $profile . ': never expand a private block outside the fence.' );
+			$ref->post_status = 'publish';
+			$GLOBALS['llmf_test_parse_blocks_callback'] = $parse;
 			$GLOBALS['llmf_test_meta'][9300][ Exporter::META_MD_OVERRIDE ] = $override;
 			$GLOBALS['llmf_test_meta'][9300][ Content::META_SOURCE_HASH ] = hash( 'sha256', 'Original summary|[]' );
 			$parses = array();

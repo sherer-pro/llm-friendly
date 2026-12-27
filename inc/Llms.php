@@ -253,7 +253,7 @@ final class Llms {
 			$snapshot = $this->options->snapshot();
 			$settings_hash = $this->settings_hash_from_options( $snapshot->get() );
 			$builder = new self( $snapshot, false );
-			$content = Content::anonymous( function () use ( $builder ) { return $builder->build_llms_txt(); } );
+			$content = Markdown::public_document( function () use ( $builder ) { return $builder->build_llms_txt(); } );
 
 			// Compare with a fresh view of changes by other workers before publication.
 			Options::refresh_worker_cache( array( 'llmf_catalog_generation', Options::OPTION_KEY, self::PUBLICATION_KEY ) );
@@ -307,7 +307,7 @@ final class Llms {
 		$truncated = false;
 
 		if ( strlen( $preview ) > self::PREVIEW_MAX_LENGTH ) {
-			$preview   = ( function_exists( 'mb_strcut' ) ? mb_strcut( $preview, 0, self::PREVIEW_MAX_LENGTH, 'UTF-8' ) : substr( $preview, 0, self::PREVIEW_MAX_LENGTH ) ) . "\n\n[Preview truncated]\n";
+			$preview   = Markdown::preview_slice( $preview, self::PREVIEW_MAX_LENGTH );
 			$truncated = true;
 		}
 
@@ -325,7 +325,7 @@ final class Llms {
 	/** Full read-only output for analysis; unlike preview(), it is never truncated. */
 	public function generated_content(): string {
 		$builder = new self( $this->options->snapshot(), false );
-		return empty( $builder->options->get()['enabled_llms_txt'] ) ? '' : Content::anonymous( function () use ( $builder ) { return $builder->build_llms_txt(); } );
+		return empty( $builder->options->get()['enabled_llms_txt'] ) ? '' : Markdown::public_document( function () use ( $builder ) { return $builder->build_llms_txt(); } );
 	}
 
 	/** Read-only view shared by HTTP, the overview and coverage. */
@@ -728,7 +728,7 @@ final class Llms {
 					continue;
 				}
 				$items[] = array(
-					'title'     => $this->options->index_title( $post, Markdown::plain_text_line( get_the_title( $post ) ), $opt ),
+					'title'     => $this->options->index_title( $post, Markdown::item_title( $post ), $opt ),
 					'md_url'    => $markdown ? $url : '',
 					'canonical' => $markdown ? $this->options->canonical_url( $post, $opt ) : $url,
 					'modified'  => Markdown::plain_text_line( get_the_modified_date( 'Y-m-d', $post ) ),
@@ -789,12 +789,7 @@ final class Llms {
 			}
 
 			$seen[ $post_id ] = true;
-			$title            = Markdown::plain_text_line( get_the_title( $post ) );
-			if ( $title === '' ) {
-				$title = Markdown::plain_text_line( $label );
-			}
-
-			$title = $this->options->index_title( $post, $title, $opt );
+			$title = $this->options->index_title( $post, Markdown::item_title( $post ), $opt );
 			$canonical = $this->options->canonical_url( $post, $opt );
 			$url = $this->options->index_url( $post, $markdown );
 			$notes = Markdown::plain_text_line( $label );
@@ -877,6 +872,7 @@ final class Llms {
 	private function settings_hash_from_options( array $settings ): string {
 		$subset = array(
 			'root_visibility_format'     => '2',
+			'site_locale'               => function_exists( 'get_locale' ) ? get_locale() : get_bloginfo( 'language' ),
 			'index_format'               => Catalog::FORMAT,
 			'content_format'             => Content::FORMAT,
 			'llms_index_mode'            => $settings['llms_index_mode'] ?? 'legacy',

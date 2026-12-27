@@ -38,4 +38,8 @@ jobs:
         with:
           node-version: '22.24.0'
       - run: node --check assets/llmf-admin.js
+      - run: node --check assets/llmf-autosave.js
+      - run: node --check assets/llmf-pickers.js
+      - run: node --check assets/llmf-checks.js
+      - run: node --check assets/llmf-editor.js
       - run: node tests/admin-save.js

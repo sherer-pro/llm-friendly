@@ -31,6 +31,9 @@ use LLMFriendly\Plugin;
 		foreach ( array( 'legacy', 'structured' ) as $mode ) {
 			$settings = array_merge( $options->defaults(), array( 'llms_index_mode' => $mode, 'llms_regen_mode' => 'manual' ) );
 			update_option( Options::OPTION_KEY, $settings );
+			$post->post_title = ' <i></i> ';
+			assert_contains_text( '[Item #42](', $llms->generated_content(), $mode . ' links use a nonempty label even for markup-only titles.' );
+			$post->post_title = 'Featured post';
 			assert_true( $llms->regenerate( true ), 'Publish a fresh ' . $mode . ' root.' );
 			assert_contains_text( '/featured.md', $llms->published_content(), 'The post initially links to Markdown.' );
 			add_filter( 'llmf_can_export_post', $deny, 10, 3 );

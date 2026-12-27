@@ -5,9 +5,9 @@ LLM Friendly is a WordPress plugin that exposes:
 - `/llms.txt` -- an LLM-friendly index of your site
 - Markdown exports for selected post types under `/{base}/{post_type}/{path}.md`
 
-Current version: **0.4.4**
+Current version: **0.5.0**
 
-Version 0.4.4 refreshes Markdown when shared blocks change, protects the published map during concurrent updates and speeds up catalogs with large exclusion lists.
+Version 0.5.0 introduces a redesigned settings page, automatic saving with page-scoped undo, clearer public checks and safer Markdown editing. See the changelog in [readme.txt](readme.txt) for the release details.
 
 The goal is to make your site easier to navigate and consume for LLMs, indexing bots, and power users who prefer plain text.
 
@@ -42,14 +42,24 @@ If requirements are not met, the plugin shows an admin warning and does not run.
    - Enable Markdown exports
    - Select post types
    - Set base path (optional)
-4. Save changes
+4. Wait for **Saved** and use **Checks → Check availability** to test the public URLs. With JavaScript disabled, submit **Save changes** at the bottom of the page.
+
+### Saving and undo
+
+In **Content**, choose exclusions before enabling a new type. The plugin publishes the selection and its exclusions together. Disabling a type retains its exclusions. Removing an exclusion can make the item available again. Search matches are paginated and include item IDs.
+
+Switches, list changes and ordering save automatically. Short text saves after a brief pause or on leaving the field. Finish editing paths and the sitemap with Enter or by leaving the field. Leave a multiline field to apply the complete text. A failed save keeps the input visible. Use **Retry** after a connection failure. If another window saved changes, compare the two values before applying your own or accepting the saved value.
+
+**Undo** applies to settings changed on the current page. You can switch sections without losing it. Leaving, closing or reloading this page clears the undo history. Without JavaScript, changes require explicit submission and there is no undo. Preview, HTTP checks, coverage and manual regeneration have separate actions. A check can cause a missing or obsolete public map to be rebuilt even in manual mode.
+
+The post editor saves manual Markdown and descriptions with the post. Review a manual version against the current source once per change. Check the field messages if the post saved but the plugin reports that a value needs attention.
 
 ## Development
 
 - Run `composer validate --strict` to validate the manifest.
 - Run `composer run lint` to syntax-check the plugin PHP files.
 - Run `composer run test` to execute lightweight regression tests for Markdown conversion, `llms.txt` format, headers, and sanitization.
-- Run `node --check assets/llmf-admin.js` and `node tests/admin-save.js` to check the settings form. No package installation is needed.
+- Run `node --check` on each script in `assets/` and `node tests/admin-save.js` to check the settings queue. No package installation is needed.
 - See [TESTING.md](https://github.com/sherer-pro/llm-friendly/blob/main/TESTING.md) for WordPress integration and performance checks and [REMEDIATION-PLAN.md](https://github.com/sherer-pro/llm-friendly/blob/main/REMEDIATION-PLAN.md) for the implementation review.
 
 ## Usage
@@ -67,13 +77,13 @@ Both content profiles preserve old/new Gutenberg and Classic list items, nested 
 
 Existing `.md` URLs, custom base paths, the `/blog/` alias, content negotiation, JSON metadata fields, developer filters and existing AJAX response shapes remain supported. No content is rewritten on update. Switching either mode back preserves pinned IDs, taxonomy selections, Essential links and manual Markdown. Partial settings updates retain omitted values; the complete admin form still clears unchecked controls deliberately.
 
-Use **Compare modes before saving** to compare the existing output with the current unsaved form values. The comparison does not save plugin settings, rebuild public caches, change rewrite rules or start background jobs. Select an item ID to inspect a particular Markdown export. Long previews are truncated for display without truncating the actual output.
+Use **llms.txt → Try other modes** to compare saved settings with a trial combination of index structure and content profile. The comparison does not save plugin settings, rebuild public caches, change rewrite rules or start background jobs. Select an item ID to inspect a particular Markdown export. Long previews are truncated for display without truncating the actual output.
 
 ### Language labels and integrations
 
 Turn on **Show language labels in llms.txt and catalogs** to prefix generated post and page titles with their language, for example `PT-BR · Introduction`. It is off by default. Without a provider, the site language applies to each item. Manual Essential links, custom Markdown and the URLs of the index and exports remain unchanged. The Markdown metadata language is independent of this display preference.
 
-The **Integrations** panel appears only when a theme or plugin registers supported controls. They use the normal save, discard and comparison actions. Deactivating a provider hides its controls while retaining saved choices for when it returns.
+The **Integrations** panel appears only when a theme or plugin registers supported controls. These switches use automatic saving and page-scoped undo. Deactivating a provider hides its controls while retaining saved choices for when it returns.
 
 ### Structured catalog
 
@@ -105,7 +115,7 @@ Enhanced Markdown also preserves simple table cell formatting, media source URLs
 
 Manual Markdown remains authoritative. Saving a changed override or checking **I reviewed this override against the current source** records a source fingerprint. An older override without a fingerprint is shown as unconfirmed; changes to the source or reusable dependencies mark it as needing review. Nothing overwrites a manual version automatically. The fingerprint is internal post meta and is not a new public REST field. Rendering, comparison and analysis use an anonymous context and restore the caller and password cookie, including exception paths.
 
-**Diagnostics and coverage** requires an administrator capability and a valid nonce. Availability checks use saved settings and at most six anonymous same-origin GET/HEAD requests constructed by the plugin: five seconds and 256 KiB per request, with TLS verification and no redirects, cookies or supplied credentials. A blocked local environment is reported as Unable to check, not as an available endpoint. Coverage distinguishes exportable content from content absent from the short map and reports description sources, conversion warnings, override review states and progress. It scans only published, password-free candidates of selected types; it is not an inventory of private or draft content. Technical details are available separately.
+**Checks** requires an administrator capability and a valid nonce. Availability checks use saved settings and at most six anonymous same-origin GET/HEAD requests constructed by the plugin: five seconds and 256 KiB per request, with TLS verification and no redirects, cookies or supplied credentials. A blocked local environment is reported as Unable to check, not as an available endpoint. Coverage distinguishes exportable content from content absent from the short map and reports description sources, conversion warnings, override review states and progress. It scans only published, password-free candidates of selected types; it is not an inventory of private or draft content. Technical details are available separately.
 
 Coverage counts links in the last valid published map. Before the first publication that count is zero. A changed map restarts the count. The scan inspects source blocks without rendering dynamic blocks. Use the individual preview to inspect rendered Markdown. When a manual Gutenberg override references reusable blocks, the exported body follows their current visibility and contents. The editor's review status still follows the original source.
 
@@ -128,18 +138,18 @@ Manual regeneration controls routine changes to the root file. Detailed indexes 
 - Control whether `/llms.txt` sends a noindex header:
   - Settings -> LLM Friendly -> llms.txt -> "Send X-Robots-Tag: noindex for /llms.txt"
 - Enable `md_send_noindex` to keep Markdown exports out of search indices:
-  - Settings -> LLM Friendly -> General -> "Send noindex header for Markdown exports"
+  - Settings -> LLM Friendly -> Markdown -> "Send noindex header for Markdown exports"
 - Optionally enable Markdown content negotiation:
-  - Settings -> LLM Friendly -> Markdown exports -> "Serve Markdown when a client explicitly requests it"
+  - Settings -> LLM Friendly -> Markdown -> "Serve Markdown when a client explicitly requests it"
   - Confirm that every page cache, reverse proxy, and CDN in front of WordPress respects `Vary: Accept` before enabling it.
 - Add curated resources to the `llms.txt` Essential section:
   - Settings -> LLM Friendly -> llms.txt -> "Essential links"
   - Use one line per item: `Title | URL | Notes`; URLs may be absolute or site-relative. The Essential section also includes configured front page, posts page, and privacy policy links when available.
 - Use the "Markdown override (LLM Friendly)" editor metabox to replace the generated Markdown with your own content or block markup; in Gutenberg it appears with the editor's additional panels/metaboxes.
 - Use the "llms.txt description (overrides excerpt)" field in the same metabox to provide a one-line AI-facing summary for both `llms.txt` and Markdown metadata.
-- Use "Excluded items" in Settings -> LLM Friendly -> llms.txt to search by title and exclude specific entries from both `llms.txt` and Markdown exports.
+- Use **Content → Exclusions** in Settings -> LLM Friendly to search by title and exclude specific entries from both `llms.txt` and Markdown exports.
 - Keep at least one post type selected when saving or comparing settings. Use the export switches to disable output. An excluded post that temporarily becomes unavailable stays checked without its title until you remove it.
-- Use "Author override" in Settings -> LLM Friendly -> Site meta overrides when Markdown metadata should attribute posts to a company or publication rather than individual WordPress authors.
+- Use "Author override" in Settings -> LLM Friendly -> Site metadata when Markdown metadata should attribute posts to a company or publication rather than individual WordPress authors.
 - Use a site-relative or same-site absolute sitemap URL. External sitemap URLs are rejected by default unless a site owner opts in with the `llmf_allow_external_sitemap_url` filter.
 - To change the base path for exports (default `llm`), update "Base path" and re-save Permalinks if your server uses custom rewrites.
 
@@ -195,7 +205,7 @@ The JSON block at the top of each Markdown export is a stable, plugin-defined me
 
 ### Registering settings
 
-Use `llmf_settings_sections( $sections )` on all requests, including cron and public requests. The callback should be cheap and deterministic. It must not read LLM Friendly options recursively. IDs begin with a lowercase ASCII letter and contain up to 64 lowercase letters, digits, hyphens or underscores. Sections sort by integer `order` (default 100), then ID. Provide translated plain text. Only checkboxes are supported. Unknown submitted fields and providers are ignored.
+Use `llmf_settings_sections( $sections )` on all requests, including cron and public requests. The callback should be cheap and deterministic. It must not read LLM Friendly options recursively. IDs begin with a lowercase ASCII letter and contain up to 64 lowercase letters, digits, hyphens or underscores. Sections sort by integer `order` (default 100), then ID. Provide translated plain text. Only checkboxes are supported. If a control disappears while a page is open, saving that control reports a provider error. Stored settings of inactive providers are retained.
 
 ```php
 add_filter( 'llmf_settings_sections', static function ( $sections ) {
@@ -221,7 +231,7 @@ add_filter( 'llmf_markdown_metadata', static function ( $meta, $post, $settings 
 }, 10, 3 );
 ```
 
-Consume the supplied `$settings` snapshot in each callback so **Compare modes before saving** includes unsaved choices. Values are integers 0 or 1. The ordinary preview reads saved settings. When supporting earlier plugin versions, make trailing arguments optional and check for `method_exists( '\\LLMFriendly\\Options', 'settings_sections' )`. Providers own public visibility checks for any related objects or links they add.
+Consume the supplied `$settings` snapshot in each callback so the comparison uses the correct trial modes and saved integration choices. Values are integers 0 or 1. The ordinary preview reads saved settings. When supporting earlier plugin versions, make trailing arguments optional and check for `method_exists( '\\LLMFriendly\\Options', 'settings_sections' )`. Providers own public visibility checks for any related objects or links they add.
 
 ## License
 

@@ -10,6 +10,7 @@
 		"lint": [
 			"@php -l llm-friendly.php",
 			"@php -l inc/Admin.php",
+			"@php -l inc/Settings.php",
 			"@php -l inc/Catalog.php",
 			"@php -l inc/Content.php",
 			"@php -l inc/Diagnostics.php",
@@ -25,6 +26,7 @@
 			"@php -l tests/run.php",
 			"@php -l tests/benchmark.php",
 			"@php -l tests/catalog-quality.php",
+			"@php -l tests/editor-quality.php",
 			"@php -l tests/export-quality.php",
 			"@php -l tests/publication-quality.php",
 			"@php -l tests/settings-quality.php",

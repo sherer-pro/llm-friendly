@@ -9,10 +9,14 @@ composer validate --strict
 composer run lint
 composer run test
 node --check assets/llmf-admin.js
+node --check assets/llmf-autosave.js
+node --check assets/llmf-pickers.js
+node --check assets/llmf-checks.js
+node --check assets/llmf-editor.js
 node tests/admin-save.js
 ```
 
-The PHP runner includes four additional suites. `export-quality.php` exercises override dependencies, nested blocks and canonical URLs. `publication-quality.php` injects lost ownership, a changed generation and failed option writes. `catalog-quality.php` exercises cached candidates, interrupted scans and partial topic updates. `settings-quality.php` checks exclusions, save failures, preview, status and REST limits. The JavaScript test delays a save response, edits the form and checks that the later edit survives a failure and retry.
+The PHP runner includes the following suites. `export-quality.php` exercises override dependencies, nested blocks and canonical URLs. `publication-quality.php` injects lost ownership, a changed generation and failed option writes. `catalog-quality.php` exercises cached candidates, interrupted scans and partial topic updates. `settings-quality.php` checks exclusions, save failures, preview, status and REST limits. `editor-quality.php` covers metadata limits, concurrent changes, failed writes, deletion and review. The Node tests drive the production queue through controlled responses, conflicts, lost acknowledgements, retries and undo.
 
 Run `php tests/benchmark.php` separately to compare a fresh page with cached candidate IDs. It uses 201 synthetic posts, 100 candidates per page, 17 samples per case and exclusion IDs outside that page. It checks document equality and cursor progression. A settings read counts a call to `get_option('llmf_options')`, which may hit an object cache. Timings are descriptive and have no pass threshold. For database measurements, the isolated SQL runner below reports medians of seven samples for the second page with 0, 500 and 5,000 exclusions. The last case exercises the supported upper bound, above the default of 500.
 
@@ -20,7 +24,16 @@ All three WordPress runners share `tests/wordpress-bootstrap.php`. They require 
 
 For publication acceptance, warm both modes, withdraw a post and repeat the request with its old validator. A date-only request must return a fresh body and the current ETag must allow a bodyless 304. After restoring an autoloaded publication, verify that regeneration removes it from `alloptions` and exposes the new revision in the same request. While a worker is preparing to publish, attempt a second regeneration. It must fail while the first lease is valid. After a controlled takeover, resume the old write and check that only the new revision is visible. Perform takeover tests only on disposable data.
 
-For browser acceptance, delay the save request, change the base path again, then release the response. The second edit must remain visible and unsaved. Reload to verify the first normalized path. Save the second value and verify it after reload. Clear all post types and verify an error with the previous settings still intact.
+### Settings page acceptance
+
+- Use an isolated site. Start with a published post, an enabled type, a disabled type and one exclusion. Add an exclusion before enabling the second type. Check anonymous URLs before and after confirmation. Disable the type, reload, re-enable it and verify that its IDs remain excluded. Confirm that an intentional clear is reversible.
+- Type quickly and use an IME. Leave a URL unfinished while another save completes. Verify that the normalized value from the server never replaces newer input. Enter in the search, comparison and HTTP fields must invoke only their own action. Delay a search, press Escape and clear it. The results must remain closed. Use 21 or more matches with long, identical titles. Verify page continuation, ID labels, focus and position after pin movement.
+- Simulate a disconnect before writing and after committing, then repeat with an HTML 503, a JSON 500, an expired nonce and changed permissions. Keep input and recovery local to the field. Compare the displayed state with a fresh server read. Open two tabs and edit against the same revision. Resolve a collision using each option. No unrelated field may be overwritten.
+- Undo before dispatch, while waiting, after a successful write and after navigating to another section. Verify that an undo affects only its own field or related group. Reload or navigate away and back. No old undo action may survive, including when the page comes from the back/forward cache. Verify that the browser does not persist the history.
+- Disable JavaScript. Confirm that unavailable actions are hidden. Submit with no type, correct the form without losing typed text, and verify a 303 redirect on success. Simulate a truncated form without the end marker. Verify zero writes. Rebuild separately and confirm that a success notice appears only once.
+- With both channels separately enabled and disabled, compare the actual GET and HEAD responses with the dashboard. Check the old path and new path immediately after a change and after undo. Verify that a stale scan prompts a restart and that a delayed scan response cannot replace an HTTP report.
+- In Classic and block editors check missing permissions, changed source, concurrent edits, clear, retry, a failed metadata write and a text change during save. Verify Unicode limits and one-time review. Compare cold, scheduled and admin-generated documents for two different administrator locales using the same site language.
+- Check the keyboard, screen reader, visible focus, reduced motion, forced colors, zoom and touch input at 320, 390, 782, 783, 1024 and 1366 px. On a disposable copy compare the stored IDs, Markdown, public URLs and disabled fields across an upgrade and rollback.
 
 ## Local Syntax Check
 
@@ -51,7 +64,7 @@ For conversion acceptance, parse the resulting Markdown with a CommonMark/GFM pa
 ### Language integration acceptance
 
 1. Open a site without providers. Check that Integrations is absent and generated titles remain unchanged. Enable labels and check the site language in both index modes and the detailed catalog.
-2. Register the example provider from README plus a language callback for two items. Use Compare modes, discard, then save with and without JavaScript. Check metadata, generated links and manual entries. Deactivate the provider, save a different setting and reactivate it to confirm that its switches survive.
+2. Register the example provider from README plus a language callback for two items. Compare trial modes, change a provider switch and undo it. Save with and without JavaScript. Check metadata, generated links and manual entries. Deactivate the provider, save a different setting and reactivate it to confirm that its switches survive.
 3. Warm the root, catalog and Markdown caches. Change only a provider revision and a linked destination. Check the refreshed Markdown through the direct `.md` route and content negotiation, inspect the root cache status, and resume the stale coverage scan. Check that manual overrides and media URLs remain unchanged.
 4. Deny a related item after warming the caches. Check that a direct request, index link, catalog entry and provider metadata no longer disclose it. Verify the same behavior through a server that forwards static-looking `.md` paths to WordPress.
 
@@ -60,16 +73,16 @@ For conversion acceptance, parse the resulting Markdown with a CommonMark/GFM pa
 Verify in a local WordPress 6.0+ install with PHP 7.4+:
 
 - Settings sanitization: save valid and invalid `post_types`, `base_path`, `sitemap_url`, `excluded_posts`, `site_author_override`, and long custom Markdown blocks.
-- Essential links: save valid and invalid `llms_essential_links` lines (`Title | URL | Notes`), confirm unsafe protocols are dropped, site-relative URLs are expanded in `llms.txt`, configured front page/posts page/privacy policy links appear when available, and the section appears after "Main links" and before recent post-type sections.
+- Essential links: save valid and invalid `llms_essential_links` lines (`Title | URL | Notes`), confirm the offending line is identified and the prior list remains intact, site-relative URLs are expanded in `llms.txt`, configured front page/posts page/privacy policy links appear when available, and the section appears after "Main links" and before recent post-type sections.
 - Custom llms.txt notes: submit ATX and setext headings in `llms_custom_markdown`; confirm heading markers are removed while fenced-code headings remain untouched.
-- Sitemap validation: verify site-relative and same-site absolute sitemap URLs are saved, external URLs fall back to `/sitemap.xml`, and `llmf_allow_external_sitemap_url` can explicitly allow them.
-- Markdown sanitization: as a user without `unfiltered_html`, save `<script>`/unsafe HTML in `llms_custom_markdown` and `_llmf_md_content_override`; confirm unsafe markup is removed and length caps apply without collapsing Markdown line breaks.
+- Sitemap validation: verify site-relative and same-site absolute sitemap URLs are saved, the dashboard rejects external URLs without replacing a saved value, and `llmf_allow_external_sitemap_url` can explicitly allow them.
+- Markdown sanitization: as a user without `unfiltered_html`, save `<script>`/unsafe HTML in `llms_custom_markdown` and `_llmf_md_content_override`; verify that forbidden markup cannot become public and that an editor rejection retains the draft and the last good version. Check the length caps and Markdown line breaks.
 - Per-post descriptions: save `_llmf_llms_description` through the editor metabox, verify the 500-character default cap, and confirm it appears on the same linked line in `llms.txt` and in the plugin-defined Markdown export JSON metadata.
 - Exclusion validation: reject new IDs for another type, non-public posts and duplicates. Check the default limit of 500. Temporarily hide an already excluded post, save the full form, republish and verify the exclusion is still effective. Repeat after explicitly removing that exclusion.
 - REST/editor permissions: a user can save `_llmf_md_content_override` and `_llmf_llms_description` only for posts they can edit.
 - Public REST reads: overrides and descriptions are absent from normal and `_fields=meta` responses, including password-protected/excluded posts and disabled Markdown exports. Authenticated `context=edit` reads and writes remain available to permitted editors.
 - Markdown override preservation: multiline Markdown, fenced code blocks, blank lines, headings, lists, and escaped Markdown characters survive Classic Editor and Gutenberg metabox saves.
-- Admin click zones: in post type selection and excluded item lists, clicking empty space to the right of a checkbox label does not toggle the checkbox; clicking the checkbox or label text does toggle it.
+- Click the post type card or its checkbox to change a type. Outside the card, clicking an empty gap must leave the choice untouched. Clicking Remove must never also toggle an exclusion.
 - Markdown metadata: `.md` exports include `description`, `author`, and `publisher`; description falls back from per-post LLM description to Yoast SEO meta, explicit excerpt, then generated content summary; author uses `site_author_override` before post author display name.
 - Public endpoints: disabled Markdown, disabled `llms.txt`, excluded posts, password-protected posts, and non-public post types return 404.
 - llms.txt structure: every generated list item in an H2 file-list section starts with a valid Markdown link, summaries remain on that same line, and post types without exportable items do not create empty sections or placeholder bullets.
@@ -160,7 +173,7 @@ The runner inserts 10,000 uniquely marked records of a temporary process-local p
 
 ### Browser acceptance
 
-On an isolated site, verify new mode choices, pin search/add/reorder/removal, unsaved comparison, complete form save, switchback and coverage start/continue. Check that disabled buttons recover after errors, result text is inserted through safe DOM APIs, and endpoint errors remain distinct from an environment unable to complete a check. Compare desktop and 390 px layouts for horizontal overflow and access to the controls. Live local TLS or an unusual loopback port may prevent WordPress's own safe HTTP probes; cURL endpoint success does not turn that diagnostic limitation into an availability pass.
+On an isolated site, verify new mode choices, pin search/add/reorder/removal, trial comparison, autosave, fallback form submission, switchback and coverage start/continue. Check that disabled buttons recover after errors, result text is inserted through safe DOM APIs, and endpoint errors remain distinct from an environment unable to complete a check. Compare desktop and 390 px layouts for horizontal overflow and access to the controls. Live local TLS or an unusual loopback port may prevent WordPress's own safe HTTP probes; cURL endpoint success does not turn that diagnostic limitation into an availability pass.
 
 Verified on 2026-10-06:
 

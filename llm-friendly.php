@@ -2,8 +2,8 @@
 /**
  *  Plugin Name:    LLM Friendly
  *  Plugin URI:     https://github.com/sherer-pro/llm-friendly
- *  Description:    Publishes llms.txt, structured catalogs and Markdown for public WordPress content, with optional unavailable-URL integrations.
- *  Version:        0.4.4
+ *  Description:    Publish llms.txt, Markdown exports and optional structured catalogs for selected public WordPress content.
+ *  Version:        0.5.0
  *  Requires at least: 6.0
  *  Requires PHP:   7.4
  *  Author:         Pavel Sherer
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Current plugin version, used for caches and asset URLs.
  * Update this value and the plugin header together so WordPress detects updates correctly.
  */
-define( 'LLMF_VERSION', '0.4.4' );
+define( 'LLMF_VERSION', '0.5.0' );
 define( 'LLMF_FILE', __FILE__ );
 define( 'LLMF_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LLMF_URL', plugin_dir_url( __FILE__ ) );
@@ -47,12 +47,13 @@ function llmf_requirements_met() {
  * @return void
  */
 function llmf_requirements_notice() {
-	// Show this notice only on plugin list screens to avoid site-wide admin notices.
-	if ( ! function_exists( 'get_current_screen' ) ) {
+	// A background request or a visit by an author must not consume this explanation.
+	if ( ! current_user_can( 'activate_plugins' ) || wp_doing_ajax() ) {
 		return;
 	}
-	$screen = get_current_screen();
-	if ( ! $screen || ( 'plugins' !== $screen->id && 'plugins-network' !== $screen->id ) ) {
+	$plugin = plugin_basename( __FILE__ );
+	$network = is_multisite() && is_plugin_active_for_network( $plugin );
+	if ( $network && ! current_user_can( 'manage_network_plugins' ) ) {
 		return;
 	}
 
@@ -84,6 +85,10 @@ function llmf_requirements_notice() {
 		return;
 	}
 
+	// All plugin services have already stopped. Remove the active flag on the first
+	// administrator screen that actually renders notices, including the dashboard.
+	deactivate_plugins( $plugin, false, $network );
+
 	$heading = esc_html__( 'LLM Friendly is disabled due to unmet requirements:', 'llm-friendly' );
 
 	echo '<div class="notice notice-error"><p><strong>' . esc_html($heading) . '</strong></p><ul>';
@@ -111,7 +116,13 @@ function llmf_activate() {
 }
 
 function llmf_deactivate() {
-	\LLMFriendly\Plugin::deactivate();
+	if ( class_exists( '\LLMFriendly\Plugin', false ) ) {
+		\LLMFriendly\Plugin::deactivate();
+	} else {
+		wp_clear_scheduled_hook( 'llmf_catalog_scan' );
+		wp_clear_scheduled_hook( 'llmf_regenerate_llms_cache' );
+		flush_rewrite_rules();
+	}
 }
 
 /**
@@ -136,6 +147,16 @@ function llmf_load_textdomain() {
 
 add_action( 'init', 'llmf_load_textdomain', 0 );
 
+register_activation_hook( __FILE__, 'llmf_activate' );
+register_deactivation_hook( __FILE__, 'llmf_deactivate' );
+
+// Do not parse the PHP 7.4 implementation on an incompatible runtime.
+if ( ! llmf_requirements_met() ) {
+	add_action( 'admin_notices', 'llmf_requirements_notice' );
+	add_action( 'network_admin_notices', 'llmf_requirements_notice' );
+	return;
+}
+
 require_once LLMF_DIR . 'inc/Options.php';
 require_once LLMF_DIR . 'inc/Markdown.php';
 require_once LLMF_DIR . 'inc/Response.php';
@@ -146,34 +167,10 @@ require_once LLMF_DIR . 'inc/Exporter.php';
 require_once LLMF_DIR . 'inc/Llms.php';
 require_once LLMF_DIR . 'inc/Rewrites.php';
 require_once LLMF_DIR . 'inc/Diagnostics.php';
+require_once LLMF_DIR . 'inc/Settings.php';
 require_once LLMF_DIR . 'inc/Admin.php';
 require_once LLMF_DIR . 'inc/UnavailableMarkdown.php';
 require_once LLMF_DIR . 'inc/Plugin.php';
-
-register_activation_hook( __FILE__, 'llmf_activate' );
-register_deactivation_hook( __FILE__, 'llmf_deactivate' );
-
-if ( ! llmf_requirements_met() ) {
-	add_action( 'admin_notices', 'llmf_requirements_notice' );
-	add_action( 'network_admin_notices', 'llmf_requirements_notice' );
-
-	// Auto-deactivate if it was activated on an incompatible environment.
-	add_action( 'admin_init', function () {
-		if ( ! is_admin() ) {
-			return;
-		}
-
-		if ( ! function_exists( 'deactivate_plugins' ) ) {
-			include_once ABSPATH . 'wp-admin/includes/plugin.php';
-		}
-
-		if ( function_exists( 'deactivate_plugins' ) ) {
-			deactivate_plugins( plugin_basename( __FILE__ ) );
-		}
-	} );
-
-	return;
-}
 
 add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'llmf_add_settings_link' );
 

@@ -19,7 +19,7 @@ use LLMFriendly\Options;
 		foreach ( $keys as $key ) {
 			$GLOBALS[ $key ] = array();
 		}
-		unset( $GLOBALS['llmf_test_http_callback'] );
+		unset( $GLOBALS['llmf_test_http_callback'], $GLOBALS['llmf_test_parse_blocks_callback'] );
 		$GLOBALS['wpdb'] = new LLMF_Test_Wpdb();
 		$GLOBALS['llmf_test_user_id'] = 7;
 		$options = new Options();
@@ -27,6 +27,28 @@ use LLMFriendly\Options;
 			'llms_index_mode' => 'structured', 'content_profile' => 'enhanced', 'llms_regen_mode' => 'manual',
 		) ) );
 		$catalog = new Catalog( $options, false );
+		$root = $catalog->document( $catalog->request( array() ), false );
+		assert_not_contains_text( '](' . $catalog->url() . ')', $root, 'The catalog does not link to itself.' );
+		$pins = $catalog->document( $catalog->request( array( 'type' => 'essential' ) ), false );
+		assert_contains_text( 'No public items are pinned.', $pins, 'An empty pinned list has an explanation.' );
+		assert_contains_text( '](' . $catalog->url() . ')', $pins, 'A public subpage links to the catalog root.' );
+		$empty = $catalog->document( $catalog->request( array( 'type' => 'post' ) ), false );
+		assert_contains_text( 'No public items on this page.', $empty, 'A final empty page says it has no public items.' );
+		assert_not_contains_text( '[Next page]', $empty, 'The final empty page does not invent a continuation.' );
+		$rows = array();
+		for ( $id = 1; $id <= Catalog::BATCH_SIZE + 1; $id ++ ) {
+			$rows[ $id ] = new WP_Post( array( 'ID' => $id, 'post_name' => 'page-' . $id ) );
+		}
+		$GLOBALS['llmf_test_posts'] = $rows;
+		add_filter( 'llmf_can_export_post', static function ( $ok, $item ) { return $ok && $item->ID > Catalog::BATCH_SIZE; }, 10, 2 );
+		$first = $catalog->document( $catalog->request( array( 'type' => 'post' ) ), false );
+		assert_contains_text( 'Continue to the next page.', $first, 'An empty filtered page explains the continuation.' );
+		assert_contains_text( '[Next page](' . $catalog->url( 'post', '', 0, Catalog::BATCH_SIZE ) . ')', $first, 'Continuation advances by the last candidate.' );
+		$more = $catalog->document( $catalog->request( array( 'type' => 'post', 'after' => Catalog::BATCH_SIZE ) ), false );
+		assert_contains_text( '[Item #' . ( Catalog::BATCH_SIZE + 1 ) . '](', $more, 'The next page shows the permitted untitled post.' );
+		remove_all_filters( 'llmf_can_export_post' );
+		$GLOBALS['llmf_test_posts'] = array();
+		$GLOBALS['llmf_test_queries'] = array();
 		$diagnostics = new Diagnostics( $options, $catalog, new Exporter( $options ), false );
 		$llms = new Llms( $options, false );
 		$parses = array();

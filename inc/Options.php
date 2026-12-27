@@ -58,7 +58,7 @@ final class Options {
 	/**
 	 * Maximum length for the custom Markdown block in llms.txt (in characters).
 	 */
-	private const CUSTOM_MD_MAX_LENGTH = 20000;
+	public const CUSTOM_MD_MAX_LENGTH = 20000;
 
 	/**
 	 * Default maximum length for per-post Markdown overrides (in characters).
@@ -114,6 +114,8 @@ final class Options {
 		$defaults = $this->defaults();
 		$saved    = get_option( self::OPTION_KEY, array() );
 		$saved    = is_array( $saved ) ? $saved : array();
+		// The receipt belongs to the administration protocol, never to exports or providers.
+		unset( $saved['_llmf_receipt'] );
 		// Pre-snapshot releases embedded a generated document in user settings.
 		// Ignore it on read and let the next normal settings save retire those fields.
 		unset( $saved['llms_cache'], $saved['llms_cache_ts'], $saved['llms_cache_rev'], $saved['llms_cache_hash'], $saved['llms_cache_settings_hash'] );
@@ -335,30 +337,28 @@ final class Options {
 
 		// An unrelated update must not reconsider a temporarily unavailable exclusion.
 		if ( isset( $input['excluded_posts'] ) ) {
-			$out['excluded_posts'] = array_intersect_key(
-				$this->sanitize_excluded_posts( $input['excluded_posts'] ),
-				array_fill_keys( $out['post_types'], true )
-			);
+			$active = array_fill_keys( $out['post_types'], true );
+			// Disabled controls are absent from a browser submission. Disabling a
+			// type must not remove its exclusions when the type is enabled again.
+			$out['excluded_posts'] = array_intersect_key( $this->sanitize_excluded_posts( $input['excluded_posts'] ), $active )
+				+ array_diff_key( (array) $prev['excluded_posts'], $active );
 		}
 
-		// These settings affect URLs, so set a transient to flush rewrite rules later.
-		$rewrite_keys     = array( 'enabled_markdown', 'enabled_llms_txt', 'base_path', 'post_types', 'llms_index_mode' );
-		$rewrite_changed = false;
-		foreach ( $rewrite_keys as $k ) {
-			$prev_v = isset( $prev[ $k ] ) ? $prev[ $k ] : null;
-			$now_v  = isset( $out[ $k ] ) ? $out[ $k ] : null;
-			if ( $prev_v != $now_v ) {
-				$rewrite_changed = true;
-				break;
-			}
-		}
-
-		if ( $effects && $rewrite_changed ) {
+		if ( $effects && self::routes_changed( $prev, $out ) ) {
 			// Defer flush to admin_init to avoid repeated flushes during option saves.
 			set_transient( 'llmf_flush_rewrite_rules', 1, 10 * MINUTE_IN_SECONDS );
 		}
 
 		return $out;
+	}
+
+	public static function routes_changed( array $before, array $after ): bool {
+		foreach ( array( 'enabled_markdown', 'enabled_llms_txt', 'base_path', 'post_types', 'llms_index_mode' ) as $key ) {
+			if ( ( $before[ $key ] ?? null ) !== ( $after[ $key ] ?? null ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Validate unsaved fields without writes, jobs, cache invalidation or rewrite flushes. */
@@ -593,7 +593,7 @@ final class Options {
 	 * @return string
 	 */
 	private function sanitize_llms_custom_markdown( $value ) {
-		$value = wp_unslash( (string) $value );
+		// Both options.php and our AJAX boundary have already removed WP slashes.
 		$clean = $this->sanitize_markdown_block( (string) $value );
 		$clean = $this->strip_markdown_headings( $clean );
 		$clean = $this->limit_markdown_length( $clean, self::CUSTOM_MD_MAX_LENGTH );
@@ -613,13 +613,13 @@ final class Options {
 	 * @param string $value Raw textarea value.
 	 * @return string Normalized lines.
 	 */
-	private function sanitize_essential_links( string $value ): string {
-		$value = wp_unslash( (string) $value );
+	public function sanitize_essential_links( string $value, ?int &$invalid_line = null, ?int &$normalized_length = null ): string {
+		$invalid_line = null;
 		$value = Markdown::normalize_newlines( $value );
 		$value = preg_replace( '/\x00+/', '', (string) $value );
 
 		$lines = array();
-		foreach ( explode( "\n", (string) $value ) as $line ) {
+		foreach ( explode( "\n", (string) $value ) as $index => $line ) {
 			$line = trim( (string) $line );
 			if ( $line === '' ) {
 				continue;
@@ -627,6 +627,7 @@ final class Options {
 
 			$parts = array_map( 'trim', explode( '|', $line, 3 ) );
 			if ( count( $parts ) < 2 ) {
+				$invalid_line = $invalid_line ?? ( $index + 1 );
 				continue;
 			}
 
@@ -635,6 +636,7 @@ final class Options {
 			$notes = isset( $parts[2] ) ? $this->sanitize_textline( $parts[2] ) : '';
 
 			if ( $title === '' || $url === '' ) {
+				$invalid_line = $invalid_line ?? ( $index + 1 );
 				continue;
 			}
 
@@ -642,6 +644,9 @@ final class Options {
 		}
 
 		$clean = implode( "\n", $lines );
+		if ( func_num_args() >= 3 ) {
+			$normalized_length = self::text_length( $clean );
+		}
 
 		return $this->limit_markdown_length( $clean, self::CUSTOM_MD_MAX_LENGTH );
 	}
@@ -654,19 +659,25 @@ final class Options {
 	 */
 	public function sanitize_markdown_override( $value ): string {
 		$value = is_string( $value ) ? $value : '';
-		$value = $this->sanitize_markdown_block( $value );
-		$max   = $this->bounded_int(
-			apply_filters( 'llmf_markdown_override_max_length', self::MARKDOWN_OVERRIDE_MAX_LENGTH ),
-			self::MARKDOWN_OVERRIDE_MAX_LENGTH,
-			self::MARKDOWN_OVERRIDE_ABSOLUTE_MAX_LENGTH
-		);
-		$value = $this->limit_markdown_length( $value, $max );
+		// The first line can be indented code. Keep spaces and tabs in a nonempty override.
+		$value = str_replace( "\0", '', Markdown::normalize_newlines( $value ) );
+		$value = trim( $value ) === '' ? '' : trim( $value, "\n" );
+		$value = $this->limit_markdown_length( $value, $this->markdown_override_max_length() );
 
 		if ( ! current_user_can( 'unfiltered_html' ) ) {
 			$value = wp_kses_post( $value );
 		}
 
 		return (string) $value;
+	}
+
+	/** Share the effective limit with the editor, including a site's lower cap. */
+	public function markdown_override_max_length(): int {
+		return $this->bounded_int(
+			apply_filters( 'llmf_markdown_override_max_length', self::MARKDOWN_OVERRIDE_MAX_LENGTH ),
+			self::MARKDOWN_OVERRIDE_MAX_LENGTH,
+			self::MARKDOWN_OVERRIDE_ABSOLUTE_MAX_LENGTH
+		);
 	}
 
 	/**
@@ -1081,11 +1092,7 @@ final class Options {
 				continue;
 			}
 
-			$max_ids = $this->bounded_int(
-				apply_filters( 'llmf_max_excluded_posts_per_type', self::EXCLUDED_POSTS_MAX_PER_TYPE, $type ),
-				self::EXCLUDED_POSTS_MAX_PER_TYPE,
-				self::EXCLUDED_POSTS_ABSOLUTE_MAX_PER_TYPE
-			);
+			$max_ids = $this->exclusion_limit( $type );
 
 			$stored = array_fill_keys( $this->excluded_post_ids( $type ), true );
 			$unique = array();
@@ -1123,6 +1130,14 @@ final class Options {
 		}
 
 		return $result;
+	}
+
+	public function exclusion_limit( string $type ): int {
+		return $this->bounded_int(
+			apply_filters( 'llmf_max_excluded_posts_per_type', self::EXCLUDED_POSTS_MAX_PER_TYPE, $type ),
+			self::EXCLUDED_POSTS_MAX_PER_TYPE,
+			self::EXCLUDED_POSTS_ABSOLUTE_MAX_PER_TYPE
+		);
 	}
 
 	/**
@@ -1203,6 +1218,15 @@ final class Options {
 		return empty( $post->post_password ) && ! post_password_required( $post );
 	}
 
+	/** Count Unicode characters consistently with the Markdown limit. */
+	public static function text_length( string $value ): int {
+		if ( function_exists( 'mb_strlen' ) ) {
+			return (int) mb_strlen( $value, 'UTF-8' );
+		}
+		$count = preg_match_all( '/./us', $value );
+		return $count === false ? strlen( $value ) : $count;
+	}
+
 	/**
 	 * Limit Markdown text length without breaking multibyte strings when possible.
 	 *
@@ -1211,7 +1235,7 @@ final class Options {
 	 * @return string Limited Markdown text.
 	 */
 	private function limit_markdown_length( string $value, int $max ): string {
-		if ( $max <= 0 ) {
+		if ( $max <= 0 || strlen( $value ) <= $max ) {
 			return $value;
 		}
 
@@ -1223,11 +1247,14 @@ final class Options {
 			return $value;
 		}
 
-		if ( preg_match( '/^(.{0,' . $max . '})/us', $value, $matches ) ) {
-			return isset( $matches[1] ) ? (string) $matches[1] : '';
+		// The 200,000-character override exceeds PCRE's 65,535 repetition limit.
+		$end = 0;
+		for ( $i = 0; $i < $max && isset( $value[ $end ] ); $i ++ ) {
+			do {
+				$end ++;
+			} while ( isset( $value[ $end ] ) && ( ord( $value[ $end ] ) & 0xc0 ) === 0x80 );
 		}
-
-		return strlen( $value ) > $max ? substr( $value, 0, $max ) : $value;
+		return substr( $value, 0, $end );
 	}
 
 	/**

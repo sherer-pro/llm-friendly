@@ -13,14 +13,17 @@
 - `inc/Catalog.php` - bounded ID-cursor queries, pins, public taxonomy/parent validation, detailed `.txt` indexes and current publication generation.
 - `inc/Content.php` - anonymous analysis, enhanced descriptions, reusable-source dependency fingerprints and canonical reference resolution.
 - `inc/Diagnostics.php` - bounded same-origin HTTP checks, override source recording and resumable coverage/topic projection.
-- `inc/Admin.php` - Settings UI, AJAX exclusion search, regenerate action, editor metabox.
+- `inc/Admin.php` - Settings UI, WordPress form and AJAX handlers, editor metabox and review feedback.
+- `inc/Settings.php` - partial and complete form validation, conditional writes, revision checks, save receipts and status.
 - `inc/Rewrites.php` - query vars and rewrite rules for `/llms.txt` and `/{base}/{post_type}/{path}.md`.
 - `inc/UnavailableMarkdown.php` — независимый контракт провайдера недоступных Markdown URL, анонимная проверка назначений, без собственной базы правил.
 - `inc/Response.php` и `inc/Markdown.php` - shared helpers for HTTP conditional responses and Markdown-safe strings/URLs.
-- `assets/llmf-admin.js` и `assets/llmf-admin.css` - plain admin JS/CSS, no bundler.
+- `assets/llmf-admin.js` и `assets/llmf-admin.css` - settings navigation, field states, request helpers and WordPress styling. No bundler.
+- `assets/llmf-autosave.js` - sequential settings queue and in-memory undo. `assets/llmf-pickers.js` handles content selection. `assets/llmf-checks.js` handles previews, comparisons, HTTP checks, scans and rebuilds.
+- `assets/llmf-editor.js` and `assets/llmf-editor.css` - post editor controls, counts and feedback. Post metadata is saved with the post.
 - `tests/extensions.php` - neutral provider settings, language labels, preview snapshots, links and cache context.
 - `tests/run.php` - lightweight regression runner with WordPress stubs; it is not PHPUnit.
-- `tests/{catalog,export,publication,settings}-quality.php` - isolated regression cases loaded by the runner. `tests/benchmark.php` reuses its stubs for optional local comparisons.
+- `tests/{catalog,editor,export,publication,settings}-quality.php` - isolated regression cases loaded by the runner. `tests/benchmark.php` reuses its stubs for optional local comparisons.
 - `tests/admin-save.js` - Node regression for settings submission, pending edits and normalization without an npm install.
 - `tests/wordpress-bootstrap.php` - shared CLI, explicit write opt-in, local URL and active-checkout guards for WordPress tests.
 - `tests/markdown-conversion.php` - isolated shared converter regressions for both profiles, including list serialization, quote attribution, inline formatting and canonical-relative URLs.
@@ -41,11 +44,15 @@ composer validate --strict
 composer run lint
 composer run test
 node --check assets/llmf-admin.js
+node --check assets/llmf-autosave.js
+node --check assets/llmf-pickers.js
+node --check assets/llmf-checks.js
+node --check assets/llmf-editor.js
 node tests/admin-save.js
 ```
 
 - `composer run lint` runs `php -l` on the entrypoint, every file in `inc/` and all PHP test files.
-- `composer run test` runs `php tests/run.php`. Current expected result is `OK: 889 assertions`.
+- `composer run test` runs `php tests/run.php`. Current expected result is `OK: 1112 assertions`.
 - `php tests/benchmark.php` is an optional stub benchmark. For SQL measurements use the isolated `tests/wordpress-scale.php` runner as described in `TESTING.md`.
 - If Composer is unavailable, run `php tests/run.php` directly and manually lint changed PHP files with `php -l <file>`.
 - There is no migration command or custom DB table. User settings stay in `llmf_options`. The complete root publication, catalog generation, scan progress and topic projection use separate non-autoloaded options. Editor data stays in post meta.
@@ -73,7 +80,7 @@ Local Composer note: in the current Windows/Codex sandbox, Composer may fail bef
 - `readme.txt` currently says `Tested up to: 7.2`; exact tested versions are recorded in `TESTING.md`.
 - No `.env` is required for tests or local syntax checks.
 - Safe local option defaults from `Options::defaults()`: Markdown exports on, `llms.txt` on, `enabled_content_negotiation=0`, `llms_index_mode=legacy`, `content_profile=legacy`, empty pins/topic overrides, `base_path=llm`, `post_types=['post']`, both noindex headers on, regeneration mode `auto`, recent limit `30`, sitemap `/sitemap.xml`.
-- Runtime rewrite changes (`enabled_markdown`, `enabled_llms_txt`, `base_path`, `post_types`) set a transient and flush rewrite rules later in admin. Manual WP testing after endpoint changes should include re-saving permalinks.
+- Versioned settings changes to `enabled_markdown`, `enabled_llms_txt`, `base_path`, `post_types` or `llms_index_mode` request a soft rewrite flush. Check anonymous URLs immediately and verify a pending flush on the next admin request.
 
 ## Зависимости
 
@@ -86,7 +93,7 @@ Local Composer note: in the current Windows/Codex sandbox, Composer may fail bef
 
 ## CI/CD
 
-- `.github/workflows/quality.yml` runs the five commands above on pushes and pull requests with read-only repository access. Use PHP 7.4 and 8.4 with DOM/mbstring plus Node 22. No secrets or environment variables are required.
+- `.github/workflows/quality.yml` runs the commands above on pushes and pull requests with read-only repository access. Use PHP 7.4 and 8.4 with DOM/mbstring plus Node 22. No secrets or environment variables are required.
 - Run the same commands locally before commit. Database-writing WordPress tests remain separate and require `LLMF_WP_ROOT` and `LLMF_TEST_ALLOW_WRITES=1` on a disposable site.
 
 ## Локализация
@@ -99,7 +106,7 @@ Local Composer note: in the current Windows/Codex sandbox, Composer may fail bef
 - Recommended POT refresh:
 
 ```bash
-wp i18n make-pot . languages/llm-friendly.pot --domain=llm-friendly --exclude=vendor,assets-svn,.codex,.agents,tests,security,var,data
+wp i18n make-pot . languages/llm-friendly.pot --domain=llm-friendly --exclude=vendor,assets-svn,.codex,.agents,tests,security,var,data,logs
 wp i18n make-mo languages
 wp i18n make-php languages
 ```
@@ -128,6 +135,7 @@ Regenerate `.mo` and `.l10n.php` from `.po` files with the same WP-CLI/i18n tool
 - Users without `unfiltered_html` get custom Markdown sanitized by KSES; preserve Markdown line breaks and code fences when changing sanitization.
 - Translation/runtime files are frequently updated in history. If UI strings change, do not leave `languages/` stale.
 - New modes must remain opt-in and independent. Keep the captured 0.2.1 output fixtures unchanged; mode switchback preserves pins, topics and manual Markdown.
+- Keep `llmf_mode=patch` separate from complete forms. Preserve the displayed revision, final completeness marker, disabled type exclusions and unknown provider values. Never use a patch as a complete submission. Store no undo history beyond the open document.
 - Preview candidates use `Options::candidate()` without mutation or additional runtime hooks. Full form submission explicitly supplies unchecked controls; partial settings updates retain omitted keys.
 - Catalog cursors advance by the last scanned ID, never the last accepted item. Bound queries to 100 candidates and recheck cached IDs against current visibility and the existing `llms` filter context.
 - Root manual regeneration does not freeze detailed catalogs. Invalidate catalog generation on post/meta/term/configuration changes; publish a background projection only if its generation is still current.

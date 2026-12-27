@@ -173,7 +173,7 @@ $GLOBALS['llmf_test_user_id'] = 0;
 $GLOBALS['llmf_test_parse_blocks_callback'] = function ( $content ) { return array( array( 'blockName' => null, 'innerHTML' => $content, 'innerContent' => array( $content ) ) ); };
 
 // All new owner actions share capability and CSRF protection; comparison performs no writes.
-foreach ( array( 'ajax_compare_modes', 'ajax_search_pins', 'ajax_diagnostics', 'ajax_coverage' ) as $method ) {
+foreach ( array( 'ajax_compare_modes', 'ajax_search_pins', 'ajax_diagnostics', 'ajax_coverage', 'ajax_regenerate_llms' ) as $method ) {
 	$GLOBALS['llmf_test_current_user_can'] = false;
 	$_REQUEST = $_POST = array( 'nonce' => 'test-nonce' );
 	list( $json, $status ) = capture_json_response( function () use ( $admin, $method ) { $admin->$method(); } );
@@ -221,6 +221,95 @@ $GLOBALS['llmf_test_http_callback'] = function ( $url, $args ) { return array( '
 assert_true( $diagnostics->check( 1 )['endpoints']['root']['GET']['status'] === 'failed', 'A 200 HTML fallback is not mistaken for a working Markdown endpoint.' );
 unset( $GLOBALS['llmf_test_http_callback'] );
 
+// The settings screen opts in to strict ID selection and read-only, versioned trials.
+( static function () use ( $admin, $options ) {
+	$saved = $GLOBALS['llmf_test_options'];
+	$GLOBALS['llmf_test_options'][ Options::OPTION_KEY ] = array_merge( $options->defaults(), array(
+		'llms_index_mode' => 'structured', 'content_profile' => 'enhanced', 'excluded_posts' => array( 'post' => array( 7 ) ),
+	) );
+	$request = static function ( $method, $fields = array() ) use ( $admin ) {
+		$_REQUEST = $_POST = $fields + array(
+			'nonce' => 'test-nonce', 'llmf_regenerate_nonce' => 'test-nonce',
+			'llmf_ui' => '1', 'llmf_revision' => LLMFriendly\Settings::revision(),
+			'llms_index_mode' => 'legacy', 'content_profile' => 'legacy',
+		);
+		return capture_json_response( array( $admin, $method ) );
+	};
+	$GLOBALS['llmf_test_http'] = array();
+	foreach ( array( 'ajax_diagnostics', 'ajax_compare_modes' ) as $method ) {
+		foreach ( array( '0', '-1', '1.5', '3x', '999999', '4', '5', '6', '8', '11' ) as $id ) {
+			list( $json, $status ) = $request( $method, array( 'post_id' => $id ) );
+			assert_true( $status === 400 && $json['data']['field'] === 'post_id' && ! isset( $json['data']['post'] ), $method . ' rejects the explicit invalid or nonpublic ID ' . $id . ' without substitution.' );
+		}
+	}
+	foreach ( array( 'ajax_preview_llms', 'ajax_compare_modes', 'ajax_diagnostics', 'ajax_coverage', 'ajax_regenerate_llms' ) as $method ) {
+		list( $json, $status ) = $request( $method, array( 'llmf_revision' => 'expired' ) );
+		assert_true( $status === 409 && $json['data']['code'] === 'conflict', $method . ' rejects an obsolete settings revision.' );
+	}
+	assert_true( ! $GLOBALS['llmf_test_http'], 'Invalid IDs and stale versions do not trigger probes.' );
+	$before = $GLOBALS['llmf_test_options'];
+	list( $json, $status ) = $request( 'ajax_compare_modes', array( 'post_id' => '', Options::OPTION_KEY => array( 'enabled_markdown' => 0 ) ) );
+	$data = $json['data'];
+	assert_true( $status === 200 && $data['saved']['post']['id'] === 1 && $data['selected']['post']['id'] === 1, 'Only a blank ID chooses an automatic public example on both sides.' );
+	assert_true( $data['saved']['indexMode'] === 'structured' && $data['selected']['indexMode'] === 'legacy' && $data['selected']['post']['markdownAccess'] === 'exportable', 'The sandbox changes only the two trial modes, never other submitted fields.' );
+	assert_true( $before === $GLOBALS['llmf_test_options'] && $data['revision'] === LLMFriendly\Settings::revision(), 'A comparison is tied to the saved revision and writes nothing.' );
+	list( $json, $status ) = $request( 'ajax_diagnostics', array( 'post_id' => '0003' ) );
+	assert_true( $status === 200 && $json['data']['post']['id'] === 3 && $json['data']['post']['title'] !== '', 'An authorized probe names the actual item.' );
+	list( $json, $status ) = $request( 'ajax_diagnostics', array( 'post_id' => '7' ) );
+	assert_true( $json['data']['post']['title'] === '' && $json['data']['skipped']['markdown'] === 'not_exportable', 'An excluded post is identified by ID only, with no Markdown request.' );
+	$filter = static function ( $allowed, $post, $context ) { return $allowed && $context !== 'markdown'; };
+	$reason = static function () { return array( 'Provider restriction' ); };
+	add_filter( 'llmf_can_export_post', $filter, 10, 3 );
+	add_filter( 'llmf_export_denial_reasons', $reason );
+	list( $json, $status ) = $request( 'ajax_compare_modes', array( 'post_id' => '3' ) );
+	$trial = $json['data']['selected'];
+	assert_true( $trial['post']['indexAccess'] === 'exportable' && $trial['post']['markdownAccess'] === 'not_exportable' && $trial['markdown'] === '', 'Allowing an index link does not authorize a denied Markdown preview.' );
+	assert_true( $trial['post']['denialReasons']['markdown'] === array( 'Provider restriction' ), 'The private comparison explains the provider denial in its correct context.' );
+	remove_filter( 'llmf_can_export_post', $filter );
+	remove_filter( 'llmf_export_denial_reasons', $reason );
+
+	$lease = LLMFriendly\Lease::acquire( Llms::LEASE_KEY, 120 );
+	list( $busy, $status ) = $request( 'ajax_regenerate_llms' );
+	assert_true( $status === 503 && ! $busy['success'], 'A busy manual rebuild is retryable and never reported as complete.' );
+	$lease->release();
+	$GLOBALS['llmf_test_failed_options'][ Llms::PUBLICATION_KEY ] = true;
+	list( $failed, $status ) = $request( 'ajax_regenerate_llms' );
+	unset( $GLOBALS['llmf_test_failed_options'][ Llms::PUBLICATION_KEY ] );
+	assert_true( $status === 503 && $failed['data']['message'] !== $busy['data']['message'], 'Publication failure and lease contention have different messages.' );
+	list( $json, $status ) = $request( 'ajax_regenerate_llms' );
+	assert_true( $status === 200 && $json['data']['cache']['rootCached'] && $json['data']['revision'] === LLMFriendly\Settings::revision(), 'A successful rebuild returns the current publication without changing settings.' );
+	$publication = get_option( Llms::PUBLICATION_KEY );
+	delete_option( Llms::PUBLICATION_KEY );
+	$GLOBALS['llmf_test_http_callback'] = static function ( $url, $args ) use ( $publication ) {
+		if ( strpos( $url, '/llms.txt' ) !== false ) {
+			$GLOBALS['llmf_test_options'][ Llms::PUBLICATION_KEY ] = $publication;
+			return array( 'response' => array( 'code' => $args['method'] === 'GET' ? 200 : 503 ), 'headers' => array( 'content-type' => 'text/markdown; charset=utf-8' ), 'body' => '# Map' );
+		}
+		return array( 'response' => array( 'code' => 200 ), 'headers' => array( 'content-type' => 'text/markdown-other' ), 'body' => str_repeat( 'x', $args['method'] === 'GET' ? 262144 : 0 ) );
+	};
+	list( $json, $status ) = $request( 'ajax_diagnostics', array( 'post_id' => '3' ) );
+	unset( $GLOBALS['llmf_test_http_callback'] );
+	$report = $json['data'];
+	assert_true( ! $report['cacheBefore']['rootCached'] && $report['cache']['rootCached'], 'The report reads the current publication after HTTP warms an empty map.' );
+	assert_true( $report['endpoints']['root']['GET']['status'] === 'available' && $report['endpoints']['root']['HEAD']['status'] === 'failed', 'A valid GET does not mask a failed HEAD.' );
+	assert_true( $report['endpoints']['markdown']['GET']['status'] === 'unable_to_check' && $report['endpoints']['markdown']['HEAD']['status'] === 'failed', 'The response size limit and invalid media type are different problems.' );
+	$GLOBALS['llmf_test_options'][ Options::OPTION_KEY ]['enabled_llms_txt'] = 0;
+	$GLOBALS['llmf_test_options'][ Options::OPTION_KEY ]['enabled_markdown'] = 0;
+	$GLOBALS['llmf_test_http'] = array();
+	list( $json, $status ) = $request( 'ajax_diagnostics' );
+	assert_true( ! $GLOBALS['llmf_test_http'] && count( $json['data']['skipped'] ) === 3, 'Disabled addresses are skipped, never counted as successes.' );
+	list( $json, $status ) = $request( 'ajax_regenerate_llms' );
+	assert_true( $status === 400 && ! $json['success'], 'Disabled publication cannot be rebuilt.' );
+	$_GET['llmf_rebuilt'] = str_repeat( 'a', 24 );
+	set_transient( 'llmf_rebuilt_' . get_current_user_id() . '_' . $_GET['llmf_rebuilt'], 1, 120 );
+	ob_start();
+	call_private( $admin, 'render_regeneration_notice' );
+	call_private( $admin, 'render_regeneration_notice' );
+	assert_true( substr_count( ob_get_clean(), 'llmf-rebuilt-notice' ) === 1, 'A non-JavaScript rebuild receipt displays once, even on refresh.' );
+	unset( $_GET['llmf_rebuilt'] );
+	$GLOBALS['llmf_test_options'] = $saved;
+} )();
+
 // A complete 10,000-record traversal, with a rejected full page, uses stable ID cursors.
 $GLOBALS['llmf_test_posts'] = array();
 $GLOBALS['llmf_test_meta'] = array();
@@ -258,6 +347,38 @@ assert_true( ! isset( $batch['topics'] ), 'Coverage AJAX never ships its large i
 $topic_index = $catalog->document( $catalog->request( array( 'type' => 'post', 'taxonomy' => 'category' ) ) );
 assert_contains_text( 'Topic two', $topic_index, 'Nonempty topic is published after the projection completes.' );
 assert_not_contains_text( 'Empty topic', $topic_index, 'Empty topics are not published.' );
+
+// Dashboard batches require an observed status and explicit confirmation before replacing work.
+$done = $diagnostics->progress();
+$_REQUEST = $_POST = array( 'nonce' => 'test-nonce', 'llmf_ui' => '1', 'operation' => 'restart', 'scan_token' => $done['scanToken'] );
+list( $json, $status ) = capture_json_response( array( $admin, 'ajax_coverage' ) );
+assert_true( $status === 400 && $diagnostics->progress() === $done, 'A missing restart confirmation leaves the complete scan intact.' );
+$_POST['confirm_restart'] = '1';
+list( $json, $status ) = capture_json_response( array( $admin, 'ajax_coverage' ) );
+$repeat = $json['data'];
+assert_true( $status === 200 && $repeat['scanned'] === 100 && $repeat['status'] === 'running' && $repeat['outcome'] === 'advanced', 'Confirmed restart advances exactly one new batch.' );
+assert_true( ! isset( $repeat['retainedHash'] ) && ! isset( $repeat['retainedTopics'] ), 'The scan report contains no internal topic projection.' );
+$topic_request = $catalog->request( array( 'type' => 'post', 'taxonomy' => 'category' ) );
+assert_contains_text( 'Topic two', $catalog->document( $topic_request ), 'A repeated scan retains the complete verified topic list between batches.' );
+assert_true( $diagnostics->advance( 'restart', $done['scanToken'] )['outcome'] === 'changed', 'A stale restart from a second tab cannot reset progress.' );
+$projection = get_option( Catalog::TOPICS_KEY );
+$GLOBALS['llmf_test_options'][ Catalog::TOPICS_KEY ]['retainedTopics']['post']['category'][3] = true;
+assert_not_contains_text( 'Topic two', $catalog->document( $topic_request ), 'An unverified retained projection falls back to the general index.' );
+$GLOBALS['llmf_test_options'][ Catalog::TOPICS_KEY ] = $projection;
+$GLOBALS['llmf_test_options'][ Catalog::TOPICS_KEY ]['topics'] = array();
+assert_true( $diagnostics->advance( 'continue', $repeat['scanToken'] )['outcome'] === 'changed', 'A lost partial projection requires a new confirmation instead of silently restarting.' );
+$GLOBALS['llmf_test_options'][ Catalog::TOPICS_KEY ] = $projection;
+$scan_lease = LLMFriendly\Lease::acquire( 'llmf_catalog_scan_lock', 120 );
+assert_true( $diagnostics->advance( 'continue', $repeat['scanToken'] )['outcome'] === 'busy', 'An occupied scan lock is not reported as a completed batch.' );
+$scan_lease->release();
+$GLOBALS['llmf_test_failed_options'][ Catalog::JOB_KEY ] = true;
+$failed = $diagnostics->advance( 'continue', $repeat['scanToken'] );
+unset( $GLOBALS['llmf_test_failed_options'][ Catalog::JOB_KEY ] );
+assert_true( $failed['outcome'] === 'failed' && $failed['scanned'] === 100, 'Failed progress writes show the last confirmed count and allow recovery.' );
+$finished = $diagnostics->advance( 'continue', $failed['scanToken'] );
+assert_true( $finished['outcome'] === 'advanced' && $finished['status'] === 'complete' && $finished['scanned'] === 110, 'Retry completes the remaining records after a failed progress write.' );
+assert_true( ! isset( $GLOBALS['llmf_test_options'][ Catalog::TOPICS_KEY ]['retainedTopics'] ), 'Completion removes the redundant retained list.' );
+$diagnostics->advance( 'restart', $finished['scanToken'] );
 $catalog->invalidate();
 assert_true( $diagnostics->progress()['status'] === 'stale', 'A content change marks coverage and topic projection stale.' );
 assert_not_contains_text( 'Topic two', $catalog->document( $catalog->request( array( 'type' => 'post', 'taxonomy' => 'category' ) ) ), 'A stale topic projection is not used for public navigation.' );
@@ -266,4 +387,21 @@ $before = get_option( Catalog::JOB_KEY );
 $diagnostics->batch();
 assert_true( get_option( Catalog::JOB_KEY ) === $before, 'An occupied coverage worker lock cannot update a job.' );
 $scan_lease->release();
+
+// An exact multiple of the cursor limit needs one final empty read to establish completion.
+$scale_posts = $GLOBALS['llmf_test_posts'];
+for ( $id = 111; $id <= 201; $id ++ ) {
+	$scale_posts[ $id ] = new WP_Post( array( 'ID' => $id, 'post_name' => 'scale-' . $id, 'post_title' => 'Scale ' . $id ) );
+}
+foreach ( array( 0, 99, 100, 101, 113, 201 ) as $size ) {
+	$GLOBALS['llmf_test_posts'] = array_slice( $scale_posts, 0, $size, true );
+	$catalog->invalidate();
+	delete_option( Catalog::JOB_KEY );
+	$progress = $diagnostics->progress();
+	for ( $batch = 1; $batch <= intdiv( $size, 100 ) + 1; $batch ++ ) {
+		$progress = $diagnostics->advance( $batch === 1 ? 'start' : 'continue', $progress['scanToken'] );
+		assert_true( $progress['scanned'] === min( $batch * 100, $size ) && $progress['outcome'] === 'advanced', 'Coverage counts only confirmed batches for ' . $size . ' records.' );
+		assert_true( $progress['status'] === ( $batch * 100 > $size ? 'complete' : 'running' ), 'Coverage distinguishes a full page and a completed scan for ' . $size . ' records.' );
+	}
+}
 unset( $GLOBALS['llmf_test_parse_blocks_callback'] );
